@@ -48,6 +48,8 @@ ApplicationWindow {
         id: pageStack
         initialItem: appWindow.initialPage
         anchors.fill: parent
+        // the keyboard covers the window: end the pages above it, as MainView does with anchorToKeyboard
+        anchors.bottomMargin: Qt.inputMethod.visible ? Qt.inputMethod.keyboardRectangle.height : 0
     }
 
     Settings {
