@@ -61,7 +61,8 @@ UC.PageHeader {
         if (_trailingVisible)
             trail.push(acceptButton);
 
-        // an action without an icon would be an empty button: show such actions in the overflow menu
+        // an action without an icon would be an empty button: show such actions in the overflow menu,
+        // but not when the accept button is shown, which would go to the overflow menu too
         var withoutIcon = false;
         if (page.pageMenu && page.pageMenu.items.length > 0)
             for (var i=0; i < page.pageMenu.items.length; i++) {
@@ -70,6 +71,6 @@ UC.PageHeader {
             }
 
         trailingActionBar.actions = trail;
-        trailingActionBar.numberOfSlots = withoutIcon ? 0 : (_trailingVisible ? 2 : 1)
+        trailingActionBar.numberOfSlots = _trailingVisible ? 2 : (withoutIcon ? 0 : 1)
     }
 }
