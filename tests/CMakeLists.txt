@@ -1,16 +1,21 @@
 find_package(Qt${QT_MAJOR} COMPONENTS Test REQUIRED)
 
+# Besides the log, each test writes JUnit with the message of each failed check
+foreach(NAME messageformatter requestutils pages)
+    set(QTEST_OUTPUT_${NAME} -o ${PROJECT_BINARY_DIR}/qtest-${NAME}.xml,junitxml -o -,txt)
+endforeach()
+
 foreach(NAME messageformatter requestutils)
     add_executable(tst_${NAME} tst_${NAME}.cpp)
     target_link_libraries(tst_${NAME} PRIVATE sailslack-core Qt${QT_MAJOR}::Test)
-    add_test(NAME ${NAME} COMMAND tst_${NAME})
+    add_test(NAME ${NAME} COMMAND tst_${NAME} ${QTEST_OUTPUT_${NAME}})
 endforeach()
 
 # The pages need the QML of the app
 list(TRANSFORM RESOURCES PREPEND ${PROJECT_SOURCE_DIR}/ OUTPUT_VARIABLE PAGE_RESOURCES)
 add_executable(tst_pages tst_pages.cpp ${PAGE_RESOURCES})
 target_link_libraries(tst_pages PRIVATE sailslack-core Qt${QT_MAJOR}::Test)
-add_test(NAME pages COMMAND tst_pages)
+add_test(NAME pages COMMAND tst_pages ${QTEST_OUTPUT_pages})
 
 # Each test gets an empty home, so it never sees the settings or the cache of a real user
 foreach(NAME messageformatter requestutils pages)

@@ -66,7 +66,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: mikepenz/action-junit-report@v5
         with:
-          report_paths: build/junit-${{ matrix.name }}.xml
+          # ctest: each test passed or failed, also on a crash; Qt Test: the failed checks with their messages
+          report_paths: build/*.xml
           check_name: Test report (${{ matrix.name }})
           include_passed: true
 
@@ -75,4 +76,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: junit-${{ matrix.name }}
-          path: build/junit-${{ matrix.name }}.xml
+          path: |
+            build/junit-${{ matrix.name }}.xml
+            build/qtest-*.xml
