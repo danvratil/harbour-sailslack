@@ -1,7 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/harbour-sailslack.qml</file>
-        <file>qml/dialogs/ImagePicker.qml</file>
         <file>qml/pages/About.qml</file>
         <file>qml/pages/Attachment.qml</file>
         <file>qml/pages/AttachmentFieldGrid.qml</file>
@@ -17,8 +16,6 @@
         <file>qml/pages/GroupLeaveDialog.qml</file>
         <file>qml/pages/Image.qml</file>
         <file>qml/pages/Loader.qml</file>
-        <file>qml/pages/LoginPage.qml</file>
-        <file>qml/pages/LoginWebView.qml</file>
         <file>qml/pages/MessageInput.qml</file>
         <file>qml/pages/MessageListItem.qml</file>
         <file>qml/pages/MessageListView.qml</file>

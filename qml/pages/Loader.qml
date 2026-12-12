@@ -93,7 +93,7 @@ Page {
     }
 
     function startLogin() {
-        var loginPage = pageStack.push(Qt.resolvedUrl("LoginPage.qml"))
+        var loginPage = pageStack.push(Qt.resolvedUrl("../components/app/LoginPage.qml"))
         loginPage.onLoginSuccess.connect(handleLoginSuccess)
     }
 

@@ -33,6 +33,8 @@ Dialog {
     canAccept: selectedPath.length > 0
     allowedOrientations: Orientation.All
 
+    // A list with the roles "name" and "path"; setting its searchPath reloads it
+    property var fileModel
     property string selectedPath: ""
     property int selectedRotation: 0
 
@@ -45,7 +47,7 @@ Dialog {
         if (page.status === DialogStatus.Opened) {
             selectedPath = ""
             selectedRotation = 0
-            fileModel.searchPath="bar"
+            page.fileModel.searchPath="bar"
         }
     }
 
@@ -60,7 +62,7 @@ Dialog {
         cellHeight: cellWidth
         cacheBuffer: cellHeight * 2
 
-        model: fileModel
+        model: page.fileModel
 
         delegate: Item {
             width: view.cellWidth - 1

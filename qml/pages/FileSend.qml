@@ -40,7 +40,7 @@ Page {
                 visible: !image.visible
                 anchors.horizontalCenter: parent.horizontalCenter
                 onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("../dialogs/ImagePicker.qml"))
+                    var dialog = pageStack.push(Qt.resolvedUrl("../components/platform/ImagePickerPL.qml"), {"fileModel": fileModel})
                     dialog.accepted.connect(function() {
                         page.selectedImage = dialog.selectedPath
                     })
