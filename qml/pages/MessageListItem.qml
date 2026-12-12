@@ -67,7 +67,7 @@ ListItemPL {
             font.weight: isUnread ? Font.Bold : Font.Normal
             color: textColor
             visible: text.length > 0
-            value: content
+            value: model.content
             onLinkActivated: handleLink(link)
         }
 

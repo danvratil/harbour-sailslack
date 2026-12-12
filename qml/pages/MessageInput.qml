@@ -21,7 +21,6 @@ Column {
             id: messageInput
             anchors.right: sendButton.left
             anchors.rightMargin: styler.themePaddingSmall
-            enabled: enabled
             label: placeholderText
         }
 
