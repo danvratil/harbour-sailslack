@@ -1,0 +1,2 @@
+# Leaks in system libraries that the tests can't fix
+leak:libfontconfig.so

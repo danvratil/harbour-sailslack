@@ -27,6 +27,8 @@ cmake -B build -DFLAVOR=kirigami
 cmake --build build
 ```
 
+* To build and run the tests (not on Sailfish OS), add `-DBUILD_TESTING=ON` and run `ctest --test-dir build`.
+
 * The QML components in `qml/components/platform.*` come from
 [Amazfish](https://github.com/piggz/harbour-amazfish). They form a library that other
 apps share, so keep Sailslack code out of them: its platform-specific parts are in `qml/components/app.*`. After

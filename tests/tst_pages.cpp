@@ -1,0 +1,148 @@
+#include <QtTest>
+
+#include <QNetworkProxy>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQmlExpression>
+#include <QRegularExpression>
+#include <QSettings>
+
+#include "qmlsetup.h"
+
+// Opens the pages of the app with a fake team, without network, and fails on unexpected warnings
+class TestPages : public QObject {
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void teamList();
+    void about();
+    void channelList();
+    void channelFromNotification();
+    void noUnexpectedWarnings();
+    void cleanupTestCase();
+
+private:
+    QVariant evaluate(const QString& expression);
+
+    QQmlApplicationEngine* engine = nullptr;
+    QObject* root = nullptr;
+};
+
+static QStringList warnings;
+static QtMessageHandler previousHandler = nullptr;
+
+static void collectWarnings(QtMsgType type, const QMessageLogContext& context, const QString& message)
+{
+    if (type == QtWarningMsg || type == QtCriticalMsg)
+        warnings.append(message);
+    previousHandler(type, context, message);
+}
+
+// Each page step may take long under the sanitizers and valgrind
+static const int timeout = 30000;
+
+void TestPages::initTestCase()
+{
+    QCoreApplication::setOrganizationName("harbour-sailslack");
+    QCoreApplication::setApplicationName("harbour-sailslack");
+
+    // One fake team; ctest gives the test its own HOME and XDG folders
+    QSettings settings;
+    settings.clear();
+    settings.setValue("app/lastVersion", APP_VERSION);
+    settings.setValue("team/T1/accessToken", "fake-token");
+    settings.setValue("team/T1/userId", "U1");
+    settings.setValue("team/T1/teamId", "T1");
+    settings.setValue("team/T1/teamName", "Test Team");
+    settings.sync();
+
+    // Nothing leaves the machine: every request goes to a closed local port
+    QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 9));
+
+    previousHandler = qInstallMessageHandler(collectWarnings);
+
+    engine = new QQmlApplicationEngine(this);
+    setupQml(engine);
+    engine->load(QUrl("qrc:/qml/harbour-sailslack.qml"));
+    QVERIFY(!engine->rootObjects().isEmpty());
+    root = engine->rootObjects().first();
+}
+
+QVariant TestPages::evaluate(const QString& expression)
+{
+    QQmlExpression qmlExpression(qmlContext(root), root, expression);
+    QVariant result = qmlExpression.evaluate();
+    if (qmlExpression.hasError())
+        qWarning() << "Expression failed:" << expression << qmlExpression.error().toString();
+    return result;
+}
+
+void TestPages::teamList()
+{
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Sailslack"), timeout);
+}
+
+void TestPages::about()
+{
+    evaluate("app.pages.push('qrc:/qml/pages/About.qml')");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("About"), timeout);
+
+    evaluate("app.pages.pop()");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Sailslack"), timeout);
+}
+
+void TestPages::channelList()
+{
+    evaluate("app.pages.push('qrc:/qml/pages/ChannelList.qml', { slackClient: teamsModel.clientForTeam('T1') })");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Test Team"), timeout);
+}
+
+// The path of a tap on a notification
+void TestPages::channelFromNotification()
+{
+    evaluate("app.activateChannel('T1', 'C1')");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().channelId").toString(), QString("C1"), timeout);
+    // Let the page finish its transition and the requests fail
+    QTest::qWait(2000);
+}
+
+void TestPages::noUnexpectedWarnings()
+{
+    // Known warnings; each new one fails the test
+    const QList<QRegularExpression> known = {
+        // The Amazfish platform components: Kirigami initialPage and pages, and the Kirigami StackPL
+        QRegularExpression("Created graphical object was not placed in the graphics scene"),
+        QRegularExpression("onInfoActiveChanged"),
+        // Qt WorkerScript (MessageLoader.js) on Qt 6
+        QRegularExpression("QObject::connect\\(QJSEngine, QtObject\\): invalid nullptr parameter"),
+        // The fake channel C1 has no data, so channel.lastRead and channel.name are undefined
+        QRegularExpression("MessageListView\\.qml:\\d+:\\d+: Unable to assign \\[undefined\\] to QString"),
+        // uuitk, after activateChannel(): open, see the Sailslack notes
+        QRegularExpression("Attempted to evaluate an expression in an invalid context"),
+        // The test environment has no XDG_RUNTIME_DIR
+        QRegularExpression("XDG_RUNTIME_DIR"),
+    };
+
+    QStringList unexpected;
+    for (const QString& warning : warnings) {
+        bool isKnown = false;
+        for (const QRegularExpression& pattern : known) {
+            if (pattern.match(warning).hasMatch())
+                isKnown = true;
+        }
+        if (!isKnown)
+            unexpected.append(warning);
+    }
+    QVERIFY2(unexpected.isEmpty(), qPrintable("Unexpected warnings:\n" + unexpected.join("\n")));
+}
+
+void TestPages::cleanupTestCase()
+{
+    delete engine;
+    engine = nullptr;
+    qInstallMessageHandler(previousHandler);
+}
+
+QTEST_MAIN(TestPages)
+#include "tst_pages.moc"

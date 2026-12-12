@@ -1,0 +1,21 @@
+find_package(Qt${QT_MAJOR} COMPONENTS Test REQUIRED)
+
+foreach(NAME messageformatter requestutils)
+    add_executable(tst_${NAME} tst_${NAME}.cpp)
+    target_link_libraries(tst_${NAME} PRIVATE sailslack-core Qt${QT_MAJOR}::Test)
+    add_test(NAME ${NAME} COMMAND tst_${NAME})
+endforeach()
+
+# The pages need the QML of the app
+list(TRANSFORM RESOURCES PREPEND ${PROJECT_SOURCE_DIR}/ OUTPUT_VARIABLE PAGE_RESOURCES)
+add_executable(tst_pages tst_pages.cpp ${PAGE_RESOURCES})
+target_link_libraries(tst_pages PRIVATE sailslack-core Qt${QT_MAJOR}::Test)
+add_test(NAME pages COMMAND tst_pages)
+
+# Each test gets an empty home, so it never sees the settings or the cache of a real user
+foreach(NAME messageformatter requestutils pages)
+    set(TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/home-${NAME})
+    file(MAKE_DIRECTORY ${TEST_HOME})
+    set_tests_properties(${NAME} PROPERTIES ENVIRONMENT
+        "HOME=${TEST_HOME};XDG_CONFIG_HOME=${TEST_HOME}/.config;XDG_DATA_HOME=${TEST_HOME}/.local/share;XDG_CACHE_HOME=${TEST_HOME}/.cache;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+endforeach()

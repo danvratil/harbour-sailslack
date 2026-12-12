@@ -59,7 +59,6 @@ if(SLACK_CLIENT_SECRET STREQUAL "")
 endif()
 
 set(SOURCES
-    src/harbour-sailslack.cpp
     src/authserver.cpp
     src/slackclient.cpp
     src/networkaccessmanagerfactory.cpp
@@ -74,6 +73,7 @@ set(SOURCES
     src/slackclientconfig.cpp
     src/slackconfig.cpp
     src/teamsmodel.cpp
+    src/qmlsetup.cpp
 )
 
 set(HEADERS
@@ -91,6 +91,7 @@ set(HEADERS
     src/slackclientconfig.h
     src/slackconfig.h
     src/teamsmodel.h
+    src/qmlsetup.h
 )
 
 if(QT_MAJOR EQUAL 6)
@@ -103,7 +104,6 @@ endif()
 
 set(RESOURCES
     qml.qrc
-    data.qrc
     platform-${FLAVOR}.qrc
 )
 if(FLAVOR STREQUAL "uuitk")
@@ -118,28 +118,27 @@ else()
     qt5_add_translation(QM_FILES ${TS_FILES})
 endif()
 
-add_executable(harbour-sailslack
+# Everything but main(), so the tests can use it too
+add_library(sailslack-core STATIC
     ${SOURCES}
     ${HEADERS}
-    ${RESOURCES}
-    ${QM_FILES}
+    data.qrc
 )
 
-target_compile_definitions(harbour-sailslack PRIVATE
+target_compile_definitions(sailslack-core PUBLIC
     APP_VERSION="${PROJECT_VERSION}"
     SLACK_CLIENT_ID="${SLACK_CLIENT_ID}"
     SLACK_CLIENT_SECRET="${SLACK_CLIENT_SECRET}"
-    $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>
 )
 
-target_include_directories(harbour-sailslack PRIVATE
+target_include_directories(sailslack-core PUBLIC
     src
     ${SAILFISH_INCLUDE_DIRS}
     ${NEMONOTIFICATIONS_INCLUDE_DIRS}
     ${CONNMAN_INCLUDE_DIRS}
 )
 
-target_link_libraries(harbour-sailslack PRIVATE
+target_link_libraries(sailslack-core PUBLIC
     Qt${QT_MAJOR}::Core Qt${QT_MAJOR}::Gui Qt${QT_MAJOR}::Network Qt${QT_MAJOR}::Qml Qt${QT_MAJOR}::Quick
     Qt${QT_MAJOR}::DBus Qt${QT_MAJOR}::WebSockets Qt${QT_MAJOR}::Concurrent
     ${SAILFISH_LDFLAGS}
@@ -149,8 +148,20 @@ target_link_libraries(harbour-sailslack PRIVATE
 )
 
 if(NOT FLAVOR STREQUAL "silica")
-    target_link_libraries(harbour-sailslack PRIVATE Qt${QT_MAJOR}::Widgets)
+    target_link_libraries(sailslack-core PUBLIC Qt${QT_MAJOR}::Widgets)
 endif()
+
+add_executable(harbour-sailslack
+    src/harbour-sailslack.cpp
+    ${RESOURCES}
+    ${QM_FILES}
+)
+
+target_compile_definitions(harbour-sailslack PRIVATE
+    $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>
+)
+
+target_link_libraries(harbour-sailslack PRIVATE sailslack-core)
 
 install(TARGETS harbour-sailslack RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
@@ -168,4 +179,11 @@ endforeach()
 if(FLAVOR STREQUAL "kirigami")
     install(FILES icons/svg/harbour-sailslack.svg
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps)
+endif()
+
+# Unit tests and a test that opens the pages; they need QQmlApplicationEngine, so not on Sailfish OS
+option(BUILD_TESTING "Build the tests" OFF)
+if(BUILD_TESTING AND NOT FLAVOR STREQUAL "silica")
+    enable_testing()
+    add_subdirectory(tests)
 endif()

@@ -8,17 +8,10 @@
 #include <QLoggingCategory>
 #endif
 
-#include "authserver.h"
-#include "slackconfig.h"
-#include "slackclient.h"
-#include "slackclientconfig.h"
-#include "slackauthenticator.h"
-#include "networkaccessmanagerfactory.h"
 #include "notificationlistener.h"
+#include "qmlsetup.h"
 #include "sailslack_adaptor.h"
-#include "storage.h"
-#include "filemodel.h"
-#include "teamsmodel.h"
+#include "slackclientconfig.h"
 
 int main(int argc, char *argv[])
 {
@@ -57,21 +50,7 @@ int main(int argc, char *argv[])
 
     SlackClientConfig::clearWebViewCache();
 
-    qmlRegisterSingletonType<SlackConfig>("harbour.sailslack", 1, 0, "Config", [](QQmlEngine *, QJSEngine *) -> QObject* {
-        return new SlackConfig();
-    });
-
-    qmlRegisterType<AuthServer>("harbour.sailslack", 1, 0, "AuthServer");
-    qmlRegisterType<SlackAuthenticator>("harbour.sailslack", 1, 0, "Authenticator");
-    qmlRegisterType<SlackClient>("harbour.sailslack", 1, 0, "Client");
-    qmlRegisterType<TeamsModel>("harbour.sailslack", 1, 0, "TeamsModel");
-    qmlRegisterUncreatableType<SlackClientConfig>("harbour.sailslack", 1, 0, "ClientConfig", "Use Client.config to access current config");
-
-    engine->rootContext()->setContextProperty("applicationVersion", APP_VERSION);
-    engine->rootContext()->setContextProperty("slackClientId", SLACK_CLIENT_ID);
-    engine->rootContext()->setContextProperty("fileModel", new FileModel());
-
-    engine->setNetworkAccessManagerFactory(new NetworkAccessManagerFactory());
+    setupQml(engine);
 
 #ifdef MER_EDITION_SAILFISH
     view->setSource(QUrl("qrc:/qml/harbour-sailslack.qml"));
