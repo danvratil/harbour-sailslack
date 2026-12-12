@@ -715,7 +715,7 @@ QVariantMap SlackClient::parseChannel(QJsonObject channel) {
     data.insert("presence", QVariant("none"));
     data.insert("isOpen", channel.value("is_member").toVariant());
     data.insert("lastRead", lastRead);
-    data.insert("userId", QVariant());
+    data.insert("userId", QString());
     data.insert("is_starred", channel.value("is_starred").toBool());
     data.insert("is_private", channel.value("is_private").toBool());
 
