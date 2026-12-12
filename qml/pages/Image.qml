@@ -1,12 +1,12 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 
-Page {
+PageEmptyPL {
     id: page
 
     property variant model
 
-    ProgressBar {
+    ProgressBarPL {
         width: parent.width
         anchors.centerIn: parent
         minimumValue: 0
@@ -16,7 +16,7 @@ Page {
         visible: image.status === Image.Loading
     }
 
-    SilicaFlickable {
+    Item {
         anchors.fill: parent
 
         AnimatedImage {

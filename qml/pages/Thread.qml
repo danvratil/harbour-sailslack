@@ -1,8 +1,8 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-Page {
+PageEmptyPL {
     id: page
 
     property Client slackClient
@@ -13,15 +13,13 @@ Page {
     property variant thread
     property bool initialized: false
 
-    SilicaFlickable {
+    Item {
         anchors.fill: parent
 
-        BusyIndicator {
+        BusyIndicatorPL {
             id: loader
             visible: true
             running: visible
-            size: BusyIndicatorSize.Large
-            anchors.centerIn: parent
         }
 
         MessageListView {
@@ -42,7 +40,7 @@ Page {
     }
 
     ConnectionPanel {
-        slackClient: parent.slackClient
+        slackClient: page.slackClient
     }
 
     Component.onCompleted: {
@@ -50,18 +48,22 @@ Page {
         page.thread = slackClient.getThread(page.threadId)
     }
 
-    onStatusChanged: {
-        if (status === PageStatus.Active) {
-            slackClient.setActiveWindow(page.threadId)
+    onPageStatusActive: {
+        app.activeWindowPage = page
+        slackClient.setActiveWindow(page.threadId)
 
-            if (!initialized) {
-                initialized = true
-                listView.loadMessages()
-            }
+        if (!initialized) {
+            initialized = true
+            listView.loadMessages()
         }
-        else if (status === PageStatus.Deactivating) {
+    }
+
+    onPageStatusInactive: {
+        // The next page may have set its active window already
+        if (app.activeWindowPage === page) {
+            app.activeWindowPage = null
             slackClient.setActiveWindow("")
-            listView.markLatest()
         }
+        listView.markLatest()
     }
 }

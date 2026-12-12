@@ -1,61 +1,61 @@
 import QtQuick 2.1
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-ListItem {
+ListItemPL {
     id: item
-    contentHeight: column.height + Theme.paddingMedium
+    contentHeight: column.height + styler.themePaddingMedium
     signal openThread(string threadId)
     signal markUnread(string timestamp)
 
     property Client slackClient
     property bool isUnread
 
-    menu: ContextMenu {
-        MenuItem {
+    menu: ContextMenuPL {
+        ContextMenuItemPL {
             visible: !page.threadId
             text: qsTr("Reply in thread")
             onClicked: {
                 openThread(timestamp)
             }
         }
-        MenuItem {
+        ContextMenuItemPL {
             text: qsTr("Mark unread")
             onClicked: {
                 markUnread(timestamp)
             }
         }
 
-        MenuItem {
+        ContextMenuItemPL {
             text: qsTr("User Details")
             onClicked: showUserDetails(user.id)
         }
     }
 
-    property color infoColor: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
-    property color textColor: item.highlighted ? Theme.highlightColor : Theme.primaryColor
+    property color infoColor: item.highlighted ? styler.themeSecondaryHighlightColor : styler.themeSecondaryColor
+    property color textColor: item.highlighted ? styler.themeHighlightColor : styler.themePrimaryColor
 
     Column {
         id: column
-        width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
+        width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
         anchors.verticalCenter: parent.verticalCenter
-        x: Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 2 : 1)
+        x: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
 
         Item {
             width: parent.width
             height: childrenRect.height
 
-            Label {
+            LabelPL {
                 text: user.name
                 anchors.left: parent.left
-                font.pixelSize: Theme.fontSizeTiny
+                font.pixelSize: styler.themeFontSizeExtraSmall
                 color: infoColor
             }
 
-            Label {
+            LabelPL {
                 anchors.right: parent.right
                 text: time.toLocaleString(Qt.locale(), "H:mm")
-                font.pixelSize: Theme.fontSizeTiny
+                font.pixelSize: styler.themeFontSizeExtraSmall
                 color: infoColor
             }
         }
@@ -63,7 +63,7 @@ ListItem {
         RichTextLabel {
             id: contentLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: styler.themeFontSizeSmall
             font.weight: isUnread ? Font.Bold : Font.Normal
             color: textColor
             visible: text.length > 0
@@ -76,17 +76,17 @@ ListItem {
             height: childrenRect.height
             visible: reply_count > 0
 
-            Label {
+            LabelPL {
                 text: qsTr("Replies: %1").arg(reply_count)
                 anchors.left: parent.left
                 font.italic: true
-                font.pixelSize: Theme.fontSizeTiny
+                font.pixelSize: styler.themeFontSizeExtraSmall
                 color: infoColor
             }
         }
 
         Spacer {
-            height: Theme.paddingMedium
+            height: styler.themePaddingMedium
             visible: contentLabel.visible && (imageRepeater.count > 0 || attachmentRepeater.count > 0)
         }
 
@@ -94,9 +94,9 @@ ListItem {
             id: imageRepeater
             model: images
             Column {
-                spacing: Theme.paddingSmall
+                spacing: styler.themePaddingSmall
                 Text {
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: styler.themeFontSizeSmall
                     color: textColor
                     visible: text.length > 0
                     text: model.title
@@ -110,7 +110,7 @@ ListItem {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            pageStack.push(Qt.resolvedUrl("Image.qml"), {"model": model})
+                            app.pages.push(Qt.resolvedUrl("Image.qml"), {"model": model})
                         }
                     }
                 }
@@ -142,7 +142,7 @@ ListItem {
     }
 
     function showUserDetails(userId) {
-        pageStack.push(Qt.resolvedUrl("UserView.qml"), {"slackClient": slackClient, "userId": userId})
+        app.pages.push(Qt.resolvedUrl("UserView.qml"), {"slackClient": slackClient, "userId": userId})
     }
 
 }

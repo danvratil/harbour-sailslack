@@ -9,6 +9,8 @@ ApplicationWindowPL {
     id: app
 
     property var rootPage: null
+    // The Channel or Thread page that set the active window of its client
+    property var activeWindowPage: null
 
     Slack.TeamsModel {
         id: teamsModel

@@ -1,8 +1,8 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-Page {
+PageEmptyPL {
     id: page
 
     property Client slackClient
@@ -11,15 +11,13 @@ Page {
     property variant channel
     property bool initialized: false
 
-    SilicaFlickable {
+    Item {
         anchors.fill: parent
 
-        BusyIndicator {
+        BusyIndicatorPL {
             id: loader
             visible: true
             running: visible
-            size: BusyIndicatorSize.Large
-            anchors.centerIn: parent
         }
 
         MessageListView {
@@ -36,13 +34,13 @@ Page {
                 loader.visible = true
             }
 
-            PushUpMenu {
+            PageMenuBottomPL {
                 id: bottomMenu
 
-                MenuItem {
+                PageMenuItemPL {
                     text: qsTr("Upload image")
                     onClicked: {
-                        pageStack.push(Qt.resolvedUrl("FileSend.qml"), { "slackClient": page.slackClient, "channelId": page.channelId})
+                        app.pages.push(Qt.resolvedUrl("FileSend.qml"), { "slackClient": page.slackClient, "channelId": page.channelId})
                     }
                 }
             }
@@ -50,23 +48,27 @@ Page {
     }
 
     ConnectionPanel {
-        slackClient: parent.slackClient
+        slackClient: page.slackClient
     }
 
     Component.onCompleted: {
         page.channel = slackClient.getChannel(page.channelId)
     }
 
-    onStatusChanged: {
-        if (status === PageStatus.Active) {
-            slackClient.setActiveWindow(page.channelId)
+    onPageStatusActive: {
+        app.activeWindowPage = page
+        slackClient.setActiveWindow(page.channelId)
 
-            if (!initialized) {
-                initialized = true
-                listView.loadMessages()
-            }
+        if (!initialized) {
+            initialized = true
+            listView.loadMessages()
         }
-        else if (status === PageStatus.Deactivating) {
+    }
+
+    onPageStatusInactive: {
+        // The next page may have set its active window already
+        if (app.activeWindowPage === page) {
+            app.activeWindowPage = null
             slackClient.setActiveWindow("")
         }
     }

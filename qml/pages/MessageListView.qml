@@ -1,8 +1,8 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-SilicaListView {
+ListViewPL {
     property alias atBottom: listView.atYEnd
     property variant channel
     property variant thread
@@ -46,29 +46,26 @@ SilicaListView {
 
     id: listView
     anchors.fill: parent
-    spacing: Theme.paddingLarge
+    spacing: styler.themePaddingLarge
     currentIndex: -1
 
-    BusyIndicator {
+    BusyIndicatorSmallPL {
         visible: loading && hasMoreMessages
         running: visible
-        size: BusyIndicatorSize.Medium
-        anchors.topMargin: Theme.paddingLarge
+        anchors.topMargin: styler.themePaddingLarge
         anchors.top: listView.top
         anchors.horizontalCenter: listView.horizontalCenter
     }
 
-    PullDownMenu {
+    PageMenuPL {
         enabled: channel.type === "im"
-        MenuItem {
+        PageMenuItemPL {
             text: qsTr("User Details")
             onClicked: {
-                pageStack.push(Qt.resolvedUrl("UserView.qml"), {"slackClient": slackClient, "userId": channel.userId})
+                app.pages.push(Qt.resolvedUrl("UserView.qml"), {"slackClient": slackClient, "userId": channel.userId})
             }
         }
     }
-
-    VerticalScrollDecorator {}
 
     Timer {
         id: readTimer
@@ -106,7 +103,7 @@ SilicaListView {
         }
     }
 
-    header: PageHeader {
+    header: PageHeaderPL {
         title: thread ? qsTr("Thread in #%1").arg(channel.name) : channel.name
     }
 
@@ -140,7 +137,7 @@ SilicaListView {
     section {
         property: "timegroup"
         criteria: ViewSection.FullString
-        delegate: SectionHeader {
+        delegate: SectionHeaderPL {
             text: section
         }
     }
@@ -164,7 +161,7 @@ SilicaListView {
     onContentYChanged: {
         var y = (contentY - originY) * (height / contentHeight)
 
-        if (canLoadMore && y < Screen.height / 3) {
+        if (canLoadMore && y < app.screenHeight / 3) {
             loadHistory()
         }
     }
@@ -193,7 +190,7 @@ SilicaListView {
     }
 
     function showThread(threadId) {
-        pageStack.push(Qt.resolvedUrl("Thread.qml"), {"slackClient": slackClient, "channelId": channel.id, "threadId": threadId});
+        app.pages.push(Qt.resolvedUrl("Thread.qml"), {"slackClient": slackClient, "channelId": channel.id, "threadId": threadId});
     }
 
     function markLatest() {

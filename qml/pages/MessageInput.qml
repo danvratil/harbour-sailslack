@@ -1,5 +1,5 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 
 Column {
     id: messageInputColumn
@@ -7,37 +7,40 @@ Column {
 
     signal sendMessage(string content)
 
-    width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 1 : 0)
+    width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 1 : 0)
 
     Spacer {
-        height: Theme.paddingLarge
+        height: styler.themePaddingLarge
     }
 
-    Row {
+    Item {
         width: parent.width
-        spacing: Theme.paddingSmall
+        height: Math.max(messageInput.height, sendButton.height + 30)
 
-        TextArea {
+        TextAreaPL {
             id: messageInput
-            width: parent.width - sendButton.width
+            anchors.right: sendButton.left
+            anchors.rightMargin: styler.themePaddingSmall
             enabled: enabled
             label: placeholderText
         }
 
-        IconButton {
+        IconButtonPL {
             id: sendButton
             anchors {
+                right: parent.right
                 bottom: parent.bottom
                 bottomMargin: 30
             }
-            icon.source: "image://theme/icon-m-enter-accept"
+            iconName: "image://theme/icon-m-enter-accept"
             enabled: messageInput.text.length > 0
+            opacity: enabled ? 1.0 : 0.4
             onClicked: handleSendMessage()
         }
     }
 
     Spacer {
-        height: Theme.paddingMedium
+        height: styler.themePaddingMedium
     }
 
     function handleSendMessage() {

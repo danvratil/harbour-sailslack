@@ -1,45 +1,44 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
 
 Column {
     property variant attachment
 
     signal linkClicked(string link)
 
-    spacing: Theme.paddingSmall
+    spacing: styler.themePaddingSmall
 
     RichTextLabel {
         id: pretextLabel
         width: parent.width
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: styler.themeFontSizeSmall
         visible: text.length > 0
         value: attachment.pretext
         onLinkActivated: linkClicked(link)
     }
 
     Spacer {
-        height: Theme.paddingSmall
+        height: styler.themePaddingSmall
         visible: !pretextLabel.visible
     }
 
     Row {
         width: parent.width
-        spacing: Theme.paddingMedium
+        spacing: styler.themePaddingMedium
 
         Rectangle {
             id: color
-            width: Theme.paddingSmall
+            width: styler.themePaddingSmall
             height: parent.height
-            color: attachment.indicatorColor === "theme" ? Theme.highlightColor : attachment.indicatorColor
+            color: attachment.indicatorColor === "theme" ? styler.themeHighlightColor : attachment.indicatorColor
         }
 
         Column {
-            width: parent.width - color.width - Theme.paddingMedium
-            spacing: Theme.paddingSmall
+            width: parent.width - color.width - styler.themePaddingMedium
+            spacing: styler.themePaddingSmall
 
             RichTextLabel {
                 width: parent.width
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: styler.themeFontSizeSmall
                 font.weight: Font.Bold
                 value: attachment.title
                 visible: text.length > 0
@@ -48,7 +47,7 @@ Column {
 
             RichTextLabel {
                 width: parent.width
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: styler.themeFontSizeSmall
                 value: attachment.content
                 visible: text.length > 0
                 onLinkActivated: linkClicked(link)
