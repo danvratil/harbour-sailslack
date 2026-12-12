@@ -575,7 +575,7 @@ void SlackClient::updateImUnreadCount(QString channelId, QString lastRead) {
         QVariantList messages = storage.channelMessages(channelId);
         // Check timestamps from end
         for (int i = messages.size()-1; i >= 0; i--) {
-            if (messages[i].toMap().value("timestamp") <= lastRead) {
+            if (messages[i].toMap().value("timestamp").toString() <= lastRead) {
                 fetchCount = false;
                 QVariantMap channel = storage.channel(channelId);
                 channel.insert("unreadCount", messages.size() - 1 - i);
@@ -635,7 +635,7 @@ void SlackClient::updateChannelUnreadCount(QString channelId, QString lastRead) 
       if (!messages.isEmpty()) {
           QVariantMap msg = messages.at(0).toMap();
           if (msg.contains("timestamp")) {
-              const bool hasUnread = msg["timestamp"] > lastRead;
+              const bool hasUnread = msg["timestamp"].toString() > lastRead;
               auto channel = storage.channel(channelId);
               channel.insert("unreadCount", (hasUnread ? 1 : 0));
               storage.saveChannel(channel);
