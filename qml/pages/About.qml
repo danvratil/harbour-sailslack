@@ -4,7 +4,7 @@ import "../components/platform"
 PagePL {
     id: page
 
-    property double padding: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
+    property double sideMargin: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
 
     title: qsTr("About")
 
@@ -15,14 +15,14 @@ PagePL {
         spacing: styler.themePaddingLarge
 
         LabelPL {
-            x: page.padding
+            x: page.sideMargin
             text: "Sailslack " + applicationVersion
             color: styler.themeHighlightColor
             font.pixelSize: styler.themeFontSizeExtraLarge
         }
 
         LabelPL {
-            x: page.padding
+            x: page.sideMargin
             width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
             wrapMode: Text.Wrap
             text: qsTr("Unoffical Slack client for Sailfish OS")
@@ -31,7 +31,7 @@ PagePL {
         }
 
         LabelPL {
-            x: page.padding
+            x: page.sideMargin
             width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
             wrapMode: Text.Wrap
             font.pixelSize: styler.themeFontSizeSmall
@@ -40,7 +40,7 @@ PagePL {
         }
 
         RichTextLabel {
-            x: page.padding
+            x: page.sideMargin
             width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
             font.pixelSize: styler.themeFontSizeSmall
             value: qsTr("Source code and issues in <a href='%1'>Github</a>.").arg("https://github.com/danvratil/harbour-sailslack")
@@ -48,7 +48,7 @@ PagePL {
         }
 
         RichTextLabel {
-            x: page.padding
+            x: page.sideMargin
             width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
             font.pixelSize: styler.themeFontSizeSmall
             value: qsTr("Based on <a href='%1'>Slackfish</a> by Markus Sammallahti.").arg("https://github.com/markussammallahti/harbour-sailfish")

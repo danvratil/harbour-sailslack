@@ -8,7 +8,7 @@ PagePL {
     property Client slackClient
 
     property variant channelId
-    property double padding: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
+    property double sideMargin: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
     property string selectedImage: ""
     property bool uploading: false
 
@@ -25,7 +25,7 @@ PagePL {
 
             Image {
                 id: image
-                x: page.padding
+                x: page.sideMargin
                 width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
                 fillMode: Image.PreserveAspectFit
                 source: page.selectedImage ? "file://" + page.selectedImage : ""
@@ -46,7 +46,7 @@ PagePL {
 
             TextFieldPL {
                 id: titleInput
-                x: page.padding
+                x: page.sideMargin
                 width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
                 label: "Title (optional)"
                 placeholderText: label
@@ -54,7 +54,7 @@ PagePL {
 
             TextFieldPL {
                 id: commentInput
-                x: page.padding
+                x: page.sideMargin
                 width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
                 label: "Comment (optional)"
                 placeholderText: label

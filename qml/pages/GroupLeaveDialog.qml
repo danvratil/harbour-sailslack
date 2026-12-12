@@ -6,7 +6,7 @@ DialogPL {
 
     property string name
 
-    property double padding: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
+    property double sideMargin: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
 
     title: qsTr("Leave %1").arg(dialog.name)
 
@@ -14,7 +14,7 @@ DialogPL {
         width: parent.width
 
         LabelPL {
-            x: dialog.padding
+            x: dialog.sideMargin
             width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
             wrapMode: Text.Wrap
             font.pixelSize: styler.themeFontSizeSmall
