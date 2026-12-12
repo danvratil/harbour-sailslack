@@ -25,4 +25,6 @@ UC.TextArea {
     anchors.right: parent.right
     anchors.rightMargin: styler.themeHorizontalPageMargin
     wrapMode: TextEdit.Wrap
+
+    property string label // not used
 }
