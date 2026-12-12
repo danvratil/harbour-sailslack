@@ -1,8 +1,8 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-Page {
+PageEmptyPL {
     id: page
 
     property Client slackClient
@@ -12,43 +12,41 @@ Page {
     property string errorMessage: ""
     property string loadMessage: ""
 
-    SilicaFlickable {
+    Item {
         anchors.fill: parent
 
-        PageHeader { title: "Sailslack" }
+        PageHeaderPL { title: "Sailslack" }
 
-        Label {
+        LabelPL {
             visible: loader.visible
             anchors.bottom: loader.top
             anchors.horizontalCenter: loader.horizontalCenter
-            anchors.bottomMargin: Theme.paddingLarge
-            color: Theme.highlightColor
+            anchors.bottomMargin: styler.themePaddingLarge
+            color: styler.themeHighlightColor
             text: page.loadMessage
-            font.pixelSize: Theme.fontSizeLarge
+            font.pixelSize: styler.themeFontSizeLarge
         }
 
-        BusyIndicator {
+        BusyIndicatorPL {
             id: loader
             visible: loading && !errorMessageLabel.visible
             running: visible
-            size: BusyIndicatorSize.Large
-            anchors.centerIn: parent
         }
 
-        Label {
+        LabelPL {
             id: errorMessageLabel
             anchors.centerIn: parent
-            color: Theme.highlightColor
+            color: styler.themeHighlightColor
             visible: text.length > 0
             text: page.errorMessage
         }
 
-        Button {
+        ButtonPL {
             id: initButton
             visible: false
             anchors.top: errorMessageLabel.bottom
             anchors.horizontalCenter: errorMessageLabel.horizontalCenter
-            anchors.topMargin: Theme.paddingLarge
+            anchors.topMargin: styler.themePaddingLarge
             text: qsTr("Retry")
             onClicked: {
                 initButton.visible = false
@@ -93,12 +91,12 @@ Page {
     }
 
     function startLogin() {
-        var loginPage = pageStack.push(Qt.resolvedUrl("../components/app/LoginPage.qml"))
+        var loginPage = app.pages.push(Qt.resolvedUrl("../components/app/LoginPage.qml"))
         loginPage.onLoginSuccess.connect(handleLoginSuccess)
     }
 
     function handleLoginSuccess(userId, teamId, teamName, accessToken) {
-        pageStack.pop() // pop the loginpage
+        app.pages.pop() // pop the loginpage
         errorMessage = ""
         loadMessage = qsTr("Loading")
         slackClient.config.userId = userId
@@ -109,7 +107,7 @@ Page {
     }
 
     function handleInitSuccess() {
-        pageStack.replace(Qt.resolvedUrl("ChannelList.qml"), { "slackClient": slackClient })
+        app.pages.replace(Qt.resolvedUrl("ChannelList.qml"), { "slackClient": slackClient })
     }
 
     function handleInitFail() {
