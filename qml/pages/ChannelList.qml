@@ -1,8 +1,8 @@
 import QtQuick 2.2
-import Sailfish.Silica 1.0
 import harbour.sailslack 1.0
+import "../components/platform"
 
-Page {
+PageEmptyPL {
     id: page
 
     property var slackClient
@@ -13,34 +13,30 @@ Page {
         slackClient.setAppActive(appActive)
     }
 
-    SilicaFlickable {
+    ChannelListView {
+        id: listView
         anchors.fill: parent
+        slackClient: page.slackClient
 
-        PullDownMenu {
+        PageMenuPL {
             id: topMenu
 
-           MenuItem {
+            PageMenuItemPL {
                 text: qsTr("Open chat")
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("ChatSelect.qml"), { "slackClient": page.slackClient })
+                    app.pages.push(Qt.resolvedUrl("ChatSelect.qml"), { "slackClient": page.slackClient })
                 }
             }
-            MenuItem {
+            PageMenuItemPL {
                 text: qsTr("Join channel")
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("ChannelSelect.qml"), { "slackClient": page.slackClient })
+                    app.pages.push(Qt.resolvedUrl("ChannelSelect.qml"), { "slackClient": page.slackClient })
                 }
             }
-        }
-
-        ChannelListView {
-            id: listView
-            anchors.fill: parent
-            slackClient: page.slackClient
         }
     }
 
     ConnectionPanel {
-        slackClient: parent.slackClient
+        slackClient: page.slackClient
     }
 }

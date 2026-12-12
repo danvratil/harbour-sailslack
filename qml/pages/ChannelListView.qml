@@ -1,20 +1,18 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
 import harbour.sailslack 1.0
+import "../components/platform"
 
 import "ChannelList.js" as ChannelList
 import "Channel.js" as Channel
 
-SilicaListView {
+ListViewPL {
     id: listView
 
     property Client slackClient
 
-    spacing: Theme.paddingMedium
+    spacing: styler.themePaddingMedium
 
-    VerticalScrollDecorator {}
-
-    header: PageHeader {
+    header: PageHeaderPL {
         title: slackClient === null ? "" : slackClient.config.teamName
     }
 
@@ -25,24 +23,24 @@ SilicaListView {
     section {
         property: "section"
         criteria: ViewSection.FullString
-        delegate: SectionHeader {
+        delegate: SectionHeaderPL {
             text: getSectionName(section)
         }
     }
 
-    delegate: ListItem {
+    delegate: ListItemPL {
         id: delegate
-        contentHeight: row.height + Theme.paddingLarge
-        property color infoColor: delegate.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
-        property color textColor: delegate.highlighted ? Theme.highlightColor : Theme.primaryColor
+        contentHeight: row.height + styler.themePaddingLarge
+        property color infoColor: delegate.highlighted ? styler.themeSecondaryHighlightColor : styler.themeSecondaryColor
+        property color textColor: delegate.highlighted ? styler.themeHighlightColor : styler.themePrimaryColor
         property color currentColor: model.unreadCount > 0 ? textColor : infoColor
 
         Row {
             id: row
-            width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
+            width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
             anchors.verticalCenter: parent.verticalCenter
-            x: Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 2 : 1)
-            spacing: Theme.paddingMedium
+            x: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
+            spacing: styler.themePaddingMedium
 
             Image {
                 id: icon
@@ -50,11 +48,11 @@ SilicaListView {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            Label {
-                width: parent.width - icon.width - Theme.paddingMedium
+            LabelPL {
+                width: parent.width - icon.width - styler.themePaddingMedium
                 wrapMode: Text.Wrap
                 anchors.verticalCenter: parent.verticalCenter
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: styler.themeFontSizeMedium
                 font.bold: model.unreadCount > 0
                 text: model.name
                 color: currentColor
@@ -62,13 +60,13 @@ SilicaListView {
         }
 
         onClicked: {
-            pageStack.push(Qt.resolvedUrl("Channel.qml"), {"slackClient": slackClient, "channelId": model.id})
+            app.pages.push(Qt.resolvedUrl("Channel.qml"), {"slackClient": slackClient, "channelId": model.id})
         }
 
-        menu: ContextMenu {
-            hasContent: model.category === "channel" || model.type === "im"
+        menu: ContextMenuPL {
+            enabled: model.category === "channel" || model.type === "im"
 
-            MenuItem {
+            ContextMenuItemPL {
                 text: model.category === "channel" ? qsTr("Leave") : qsTr("Close")
                 onClicked: {
                     switch (model.type) {
@@ -77,7 +75,7 @@ SilicaListView {
                             break
 
                         case "group":
-                            var dialog = pageStack.push(Qt.resolvedUrl("GroupLeaveDialog.qml"), {"name": model.name})
+                            var dialog = app.pages.push(Qt.resolvedUrl("GroupLeaveDialog.qml"), {"name": model.name})
                             dialog.accepted.connect(function() {
                                 slackClient.leaveGroup(model.id)
                             })
