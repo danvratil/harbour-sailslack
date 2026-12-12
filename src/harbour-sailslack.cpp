@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
     view->rootContext()->setContextProperty("slackClientId", SLACK_CLIENT_ID);
     view->rootContext()->setContextProperty("fileModel", new FileModel());
 
-    view->setSource(SailfishApp::pathTo("qml/harbour-sailslack.qml"));
+    view->setSource(QUrl("qrc:/qml/harbour-sailslack.qml"));
     view->engine()->setNetworkAccessManagerFactory(new NetworkAccessManagerFactory());
     view->showFullScreen();
 

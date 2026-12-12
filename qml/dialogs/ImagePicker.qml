@@ -68,7 +68,7 @@ Dialog {
 
             Image {
                 id: image
-                source: model.path
+                source: "file://" + model.path
                 height: parent.height
                 width: parent.width
                 sourceSize.height: parent.height

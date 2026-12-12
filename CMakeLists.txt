@@ -84,6 +84,7 @@ qt5_add_dbus_adaptor(SOURCES src/harbour.sailslack.xml
     notificationlistener.h NotificationListener sailslack_adaptor SailslackAdaptor)
 
 set(RESOURCES
+    qml.qrc
     data.qrc
 )
 
@@ -121,8 +122,6 @@ target_link_libraries(harbour-sailslack PRIVATE
 )
 
 install(TARGETS harbour-sailslack RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-
-install(DIRECTORY qml DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/harbour-sailslack)
 
 install(FILES ${QM_FILES} DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/harbour-sailslack/translations)
 

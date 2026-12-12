@@ -1,0 +1,34 @@
+<RCC>
+    <qresource prefix="/">
+        <file>qml/harbour-sailslack.qml</file>
+        <file>qml/cover/CoverPage.qml</file>
+        <file>qml/dialogs/ImagePicker.qml</file>
+        <file>qml/pages/About.qml</file>
+        <file>qml/pages/Attachment.qml</file>
+        <file>qml/pages/AttachmentFieldGrid.qml</file>
+        <file>qml/pages/Channel.js</file>
+        <file>qml/pages/Channel.qml</file>
+        <file>qml/pages/ChannelList.js</file>
+        <file>qml/pages/ChannelList.qml</file>
+        <file>qml/pages/ChannelListView.qml</file>
+        <file>qml/pages/ChannelSelect.qml</file>
+        <file>qml/pages/ChatSelect.qml</file>
+        <file>qml/pages/ConnectionPanel.qml</file>
+        <file>qml/pages/FileSend.qml</file>
+        <file>qml/pages/GroupLeaveDialog.qml</file>
+        <file>qml/pages/Image.qml</file>
+        <file>qml/pages/Loader.qml</file>
+        <file>qml/pages/LoginPage.qml</file>
+        <file>qml/pages/LoginWebView.qml</file>
+        <file>qml/pages/MessageInput.qml</file>
+        <file>qml/pages/MessageListItem.qml</file>
+        <file>qml/pages/MessageListView.qml</file>
+        <file>qml/pages/MessageLoader.js</file>
+        <file>qml/pages/RichTextLabel.qml</file>
+        <file>qml/pages/Spacer.qml</file>
+        <file>qml/pages/TeamList.js</file>
+        <file>qml/pages/TeamList.qml</file>
+        <file>qml/pages/Thread.qml</file>
+        <file>qml/pages/UserView.qml</file>
+    </qresource>
+</RCC>

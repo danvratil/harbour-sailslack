@@ -31,7 +31,7 @@ Page {
                 x: page.padding
                 width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
                 fillMode: Image.PreserveAspectFit
-                source: page.selectedImage
+                source: page.selectedImage ? "file://" + page.selectedImage : ""
                 visible: page.selectedImage.length > 0
             }
 
