@@ -58,9 +58,19 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1
           LSAN_OPTIONS: suppressions=${{ github.workspace }}/tests/lsan.supp
           UBSAN_OPTIONS: print_stacktrace=1
-          # The QML JIT confuses valgrind
+          # The QML and regular expression JIT compilers confuse valgrind
           QV4_FORCE_INTERPRETER: 1
+          QT_ENABLE_REGEXP_JIT: 0
         run: ctest --test-dir build --output-on-failure --timeout 1800 --output-junit junit-${{ matrix.name }}.xml
+
+      - name: Show the sanitizer and valgrind errors
+        if: ${{ failure() }}
+        # One annotation, which the check shows without opening the log
+        run: |
+          grep -h -A8 -E "ERROR: (Address|Leak)Sanitizer|runtime error:|Direct leak|definitely lost in|Invalid (read|write)|Conditional jump|uninitialised value" \
+            build/Testing/Temporary/LastTest.log | head -150 > errors.txt || true
+          text=$(sed -e 's/%/%25/g' errors.txt | sed -e ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=Sanitizer and valgrind errors::${text}"
 
       - name: Report
         if: ${{ !cancelled() }}
