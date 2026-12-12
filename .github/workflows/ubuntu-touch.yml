@@ -1,0 +1,36 @@
+name: Ubuntu Touch build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-touch:
+    name: Ubuntu Touch (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [armhf, arm64, amd64]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write slack.conf
+        # Dummy values: anyone can download the artifacts of a public repository, so the package can't sign in
+        run: printf 'slack_client_id=dummy-id\nslack_client_secret=dummy-secret\n' > slack.conf
+
+      - name: Build the click package
+        uses: tuxecure/clickable@v2
+        with:
+          image: clickable/ci-ut24.04-1.x-${{ matrix.arch }}
+          run: clickable build --skip-review --verbose
+
+      - name: Keep the click package
+        uses: actions/upload-artifact@v4
+        with:
+          name: click-${{ matrix.arch }}
+          path: build/*/app/*.click
