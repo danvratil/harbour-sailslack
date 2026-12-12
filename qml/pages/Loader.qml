@@ -2,8 +2,10 @@ import QtQuick 2.0
 import "../components/platform"
 import harbour.sailslack 1.0
 
-PageEmptyPL {
+PageViewPL {
     id: page
+
+    title: "Sailslack"
 
     property Client slackClient
 
@@ -14,8 +16,6 @@ PageEmptyPL {
 
     Item {
         anchors.fill: parent
-
-        PageHeaderPL { title: "Sailslack" }
 
         LabelPL {
             visible: loader.visible
@@ -29,6 +29,7 @@ PageEmptyPL {
 
         BusyIndicatorPL {
             id: loader
+            anchors.centerIn: parent
             visible: loading && !errorMessageLabel.visible
             running: visible
         }

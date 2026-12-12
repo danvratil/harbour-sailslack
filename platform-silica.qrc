@@ -33,12 +33,12 @@
         <file alias="./qml/components/platform/MenuDrawerSubmenuItemPL.qml">./qml/components/platform.silica/MenuDrawerSubmenuItemPL.qml</file>
         <file alias="./qml/components/platform/MenuDrawerSubmenuPL.qml">./qml/components/platform.silica/MenuDrawerSubmenuPL.qml</file>
         <file alias="./qml/components/platform/PageEmptyPL.qml">./qml/components/platform.silica/PageEmptyPL.qml</file>
-        <file alias="./qml/components/platform/PageHeaderPL.qml">./qml/components/platform.silica/PageHeaderPL.qml</file>
         <file alias="./qml/components/platform/PageListPL.qml">./qml/components/platform.silica/PageListPL.qml</file>
         <file alias="./qml/components/platform/PageMenuBottomPL.qml">./qml/components/platform.silica/PageMenuBottomPL.qml</file>
         <file alias="./qml/components/platform/PageMenuItemPL.qml">./qml/components/platform.silica/PageMenuItemPL.qml</file>
         <file alias="./qml/components/platform/PageMenuPL.qml">./qml/components/platform.silica/PageMenuPL.qml</file>
         <file alias="./qml/components/platform/PagePL.qml">./qml/components/platform.silica/PagePL.qml</file>
+        <file alias="./qml/components/platform/PageViewPL.qml">./qml/components/platform.silica/PageViewPL.qml</file>
         <file alias="./qml/components/platform/PopupPL.qml">./qml/components/platform.silica/PopupPL.qml</file>
         <file alias="./qml/components/platform/ProgressBarPL.qml">./qml/components/platform.silica/ProgressBarPL.qml</file>
         <file alias="./qml/components/platform/RemorsePopupPL.qml">./qml/components/platform.silica/RemorsePopupPL.qml</file>

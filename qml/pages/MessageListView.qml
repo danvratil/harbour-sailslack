@@ -2,10 +2,14 @@ import QtQuick 2.0
 import "../components/platform"
 import harbour.sailslack 1.0
 
-ListViewPL {
-    property alias atBottom: listView.atYEnd
+// The page of a channel and of a thread: Channel.qml and Thread.qml
+PageViewPL {
+    property alias atBottom: page.view.atYEnd
+    property string channelId
     property variant channel
+    property string threadId
     property variant thread
+    property bool initialized: false
 
     property Client slackClient
 
@@ -44,20 +48,15 @@ ListViewPL {
     signal loadCompleted()
     signal loadStarted()
 
-    id: listView
-    anchors.fill: parent
-    spacing: styler.themePaddingLarge
-    currentIndex: -1
+    onLoadCompleted: busy.visible = false
+    onLoadStarted: busy.visible = true
 
-    BusyIndicatorSmallPL {
-        visible: loading && hasMoreMessages
-        running: visible
-        anchors.topMargin: styler.themePaddingLarge
-        anchors.top: listView.top
-        anchors.horizontalCenter: listView.horizontalCenter
-    }
+    id: page
+    title: thread ? qsTr("Thread in #%1").arg(channel.name) : channel.name
+    view.spacing: styler.themePaddingLarge
+    view.currentIndex: -1
 
-    PageMenuPL {
+    pageMenu: PageMenuPL {
         enabled: channel.type === "im"
         PageMenuItemPL {
             text: qsTr("User Details")
@@ -65,6 +64,25 @@ ListViewPL {
                 app.pages.push(Qt.resolvedUrl("UserView.qml"), {"slackClient": slackClient, "userId": channel.userId})
             }
         }
+    }
+
+    BusyIndicatorPL {
+        id: busy
+        anchors.centerIn: parent
+        visible: true
+        running: visible
+    }
+
+    BusyIndicatorSmallPL {
+        visible: loading && hasMoreMessages
+        running: visible
+        anchors.topMargin: styler.themePaddingLarge
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+    }
+
+    ConnectionPanel {
+        slackClient: page.slackClient
     }
 
     Timer {
@@ -86,7 +104,7 @@ ListViewPL {
             if (messageObject.op === 'replace') {
                 var unreadIndex = timestampToIndex(channel.lastRead);
                 if (unreadIndex > -1) {
-                    listView.positionViewAtIndex(unreadIndex, ListView.Center)
+                    page.view.positionViewAtIndex(unreadIndex, ListView.Center)
                 }
                 inputEnabled = true
                 loading = false
@@ -103,16 +121,12 @@ ListViewPL {
         }
     }
 
-    header: PageHeaderPL {
-        title: thread ? qsTr("Thread in #%1").arg(channel.name) : channel.name
-    }
-
-    model: ListModel {
+    view.model: ListModel {
         id: messageListModel
     }
 
-    delegate: MessageListItem {
-        slackClient: listView.slackClient
+    view.delegate: MessageListItem {
+        slackClient: page.slackClient
         isUnread: timestamp > currentLastRead
         onClicked: {
             if (reply_count > 0 && !thread) {
@@ -134,15 +148,13 @@ ListViewPL {
         }
     }
 
-    section {
-        property: "timegroup"
-        criteria: ViewSection.FullString
-        delegate: SectionHeaderPL {
-            text: section
-        }
+    view.section.property: "timegroup"
+    view.section.criteria: ViewSection.FullString
+    view.section.delegate: SectionHeaderPL {
+        text: section
     }
 
-    footer: MessageInput {
+    view.footer: MessageInput {
         visible: inputEnabled
         placeholder: (thread ? qsTr("Message thread in %1%2") : qsTr("Message %1%2")).arg("#").arg(channel.name)
         onSendMessage: {
@@ -158,18 +170,44 @@ ListViewPL {
         }
     }
 
-    onContentYChanged: {
-        var y = (contentY - originY) * (height / contentHeight)
+    Connections {
+        target: page.view
 
-        if (canLoadMore && y < app.screenHeight / 3) {
-            loadHistory()
+        onContentYChanged: {
+            var view = page.view
+            var y = (view.contentY - view.originY) * (view.height / view.contentHeight)
+
+            if (canLoadMore && y < app.screenHeight / 3) {
+                loadHistory()
+            }
+        }
+
+        onMovementEnded: {
+            if (atBottom && messageListModel.count) {
+                furthestRead = messageListModel.get(messageListModel.count - 1).timestamp
+                readTimer.restart()
+            }
         }
     }
 
-    onMovementEnded: {
-        if (atBottom && messageListModel.count) {
-            furthestRead = messageListModel.get(messageListModel.count - 1).timestamp
-            readTimer.restart()
+    onPageStatusActive: {
+        app.activeWindowPage = page
+        slackClient.setActiveWindow(threadId ? threadId : channelId)
+
+        if (!initialized) {
+            initialized = true
+            loadMessages()
+        }
+    }
+
+    onPageStatusInactive: {
+        // The next page may have set its active window already
+        if (app.activeWindowPage === page) {
+            app.activeWindowPage = null
+            slackClient.setActiveWindow("")
+        }
+        if (threadId) {
+            markLatest()
         }
     }
 
@@ -279,7 +317,7 @@ ListViewPL {
 
             var isAtBottom = atBottom
             if (isAtBottom) {
-                listView.positionViewAtEnd()
+                page.view.positionViewAtEnd()
 
                 if (appActive) {
                     furthestRead = message.timestamp
