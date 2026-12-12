@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="./qml/components/app/ChannelIcon.qml">./qml/components/app.kirigami/ChannelIcon.qml</file>
         <file alias="./qml/components/platform/ApplicationWindowPL.qml">./qml/components/platform.kirigami/ApplicationWindowPL.qml</file>
         <file alias="./qml/components/platform/BusyIndicatorPL.qml">./qml/components/platform.kirigami/BusyIndicatorPL.qml</file>
         <file alias="./qml/components/platform/BusyIndicatorSmallPL.qml">./qml/components/platform.kirigami/BusyIndicatorSmallPL.qml</file>

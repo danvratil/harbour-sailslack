@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="./qml/components/app/ChannelIcon.qml">./qml/components/app.silica/ChannelIcon.qml</file>
         <file alias="./qml/components/app/CoverPage.qml">./qml/components/app.silica/CoverPage.qml</file>
         <file alias="./qml/components/app/LoginPage.qml">./qml/components/app.silica/LoginPage.qml</file>
         <file alias="./qml/components/app/LoginWebView.qml">./qml/components/app.silica/LoginWebView.qml</file>

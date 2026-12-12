@@ -32,7 +32,7 @@ Column {
                 bottom: parent.bottom
                 bottomMargin: 30
             }
-            iconName: "image://theme/icon-m-enter-accept"
+            iconName: styler.iconSend
             enabled: messageInput.text.length > 0
             opacity: enabled ? 1.0 : 0.4
             onClicked: handleSendMessage()

@@ -72,6 +72,7 @@ QtObject {
     property string iconRefresh: "image://theme/icon-m-refresh"
     property string iconSave: "image://theme/icon-m-acknowledge"
     property string iconSearch: "image://theme/icon-m-search"
+    property string iconSend: "image://theme/icon-m-enter-accept"
     property string iconShare: "image://theme/icon-m-share"
     property string iconStart: "image://theme/icon-m-play"
     property string iconStop: "image://theme/icon-m-clear"

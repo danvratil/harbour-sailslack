@@ -20,11 +20,11 @@ function getIcon(model) {
     switch (model.type) {
         case "mpim":
         case "channel":
-            return "icon-s-group-chat"
+            return "channel"
         case "group":
-            return "icon-s-secure"
+            return "private"
         case "im":
-            return "icon-s-chat"
+            return "chat"
     }
 }
 

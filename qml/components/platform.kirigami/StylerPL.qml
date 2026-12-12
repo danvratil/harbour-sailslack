@@ -70,6 +70,7 @@ QtObject {
     property string iconRefresh: "view-refresh-symbolic"
     property string iconSave: "document-save-symbolic"
     property string iconSearch: "edit-find-symbolic"
+    property string iconSend: "document-send"
     property string iconShare: "emblem-shared-symbolic"
     property string iconStart: "media-playback-start-symbolic"
     property string iconStop: "media-playback-stop-symbolic"

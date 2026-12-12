@@ -1,5 +1,6 @@
 import QtQuick 2.2
 import harbour.sailslack 1.0
+import "../components/app"
 import "../components/platform"
 
 import "ChannelList.js" as ChannelList
@@ -61,9 +62,10 @@ PageViewPL {
             x: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
             spacing: styler.themePaddingMedium
 
-            Image {
+            ChannelIcon {
                 id: icon
-                source: "image://theme/" + Channel.getIcon(model) + "?" + (delegate.highlighted ? currentColor : Channel.getIconColor(model, currentColor))
+                kind: Channel.getIcon(model)
+                color: delegate.highlighted ? currentColor : Channel.getIconColor(model, currentColor)
                 anchors.verticalCenter: parent.verticalCenter
             }
 
