@@ -26,7 +26,9 @@ void setupQml(QQmlEngine* engine)
 
     engine->rootContext()->setContextProperty("applicationVersion", APP_VERSION);
     engine->rootContext()->setContextProperty("slackClientId", SLACK_CLIENT_ID);
-    engine->rootContext()->setContextProperty("fileModel", new FileModel());
+    engine->rootContext()->setContextProperty("fileModel", new FileModel(engine));
 
-    engine->setNetworkAccessManagerFactory(new NetworkAccessManagerFactory());
+    // The engine does not take ownership of the factory
+    static NetworkAccessManagerFactory networkAccessManagerFactory;
+    engine->setNetworkAccessManagerFactory(&networkAccessManagerFactory);
 }
