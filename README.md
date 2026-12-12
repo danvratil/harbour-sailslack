@@ -27,3 +27,7 @@ mb2 -t SailfishOS-2.1.4.13-armv7hl build
 ```
 
 * The build uses CMake. Select the platform with `-DFLAVOR=silica`; it is the only one supported now.
+
+* The QML components in `qml/components/platform.*` come from
+[Amazfish](https://github.com/piggz/harbour-amazfish). After adding or removing a file there, run
+`./update-qrc.sh` to regenerate the `platform-*.qrc` files.

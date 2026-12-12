@@ -86,6 +86,7 @@ qt5_add_dbus_adaptor(SOURCES src/harbour.sailslack.xml
 set(RESOURCES
     qml.qrc
     data.qrc
+    platform-${FLAVOR}.qrc
 )
 
 file(GLOB TS_FILES translations/*.ts)
