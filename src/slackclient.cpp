@@ -437,11 +437,6 @@ void SlackClient::parseNotification(QJsonObject message) {
 QNetworkReply* SlackClient::executeGet(QString method, QMap<QString, QString> params) {
     QUrlQuery query;
 
-    QString token = config->getAccessToken();
-    if (!token.isEmpty()) {
-        query.addQueryItem("token", token);
-    }
-
     foreach (const QString key, params.keys()) {
         query.addQueryItem(key, params.value(key));
     }
@@ -450,17 +445,17 @@ QNetworkReply* SlackClient::executeGet(QString method, QMap<QString, QString> pa
     url.setQuery(query);
     QNetworkRequest request(url);
 
+    QString token = config->getAccessToken();
+    if (!token.isEmpty()) {
+        request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    }
+
     qDebug() << config->getTeamName() << ": GET" << url.toString();
     return networkAccessManager->get(request);
 }
 
 QNetworkReply* SlackClient::executePost(QString method, const QMap<QString, QString>& data) {
     QUrlQuery query;
-
-    QString token = config->getAccessToken();
-    if (!token.isEmpty()) {
-        query.addQueryItem("token", token);
-    }
 
     foreach (const QString key, data.keys()) {
         query.addQueryItem(key, data.value(key));
@@ -475,6 +470,11 @@ QNetworkReply* SlackClient::executePost(QString method, const QMap<QString, QStr
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
     request.setHeader(QNetworkRequest::ContentLengthHeader, body.length());
+
+    QString token = config->getAccessToken();
+    if (!token.isEmpty()) {
+        request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    }
 
     qDebug() << config->getTeamName() << ": POST" << url.toString() << body;
     return networkAccessManager->post(request, body);
@@ -539,6 +539,7 @@ void SlackClient::handleTestLoginReply() {
     QJsonObject data = Request::getResult(reply);
 
     if (Request::isError(data)) {
+        qDebug() << config->getTeamName() << ": Login failed" << data.value("error").toString();
         config->clear();
         reply->deleteLater();
         emit testLoginFail();
@@ -1265,7 +1266,7 @@ void SlackClient::postMessage(QString channelId, QString threadId, QString conte
         QJsonObject data = Request::getResult(reply);
 
         if (Request::isError(data)) {
-            qDebug() << config->getTeamName() << ": Post message failed";
+            qDebug() << config->getTeamName() << ": Post message failed" << data.value("error").toString();
         }
 
         reply->deleteLater();
