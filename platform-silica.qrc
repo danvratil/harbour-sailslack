@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="./qml/components/app/CoverPage.qml">./qml/components/app.silica/CoverPage.qml</file>
         <file alias="./qml/components/platform/ApplicationWindowPL.qml">./qml/components/platform.silica/ApplicationWindowPL.qml</file>
         <file alias="./qml/components/platform/BusyIndicatorPL.qml">./qml/components/platform.silica/BusyIndicatorPL.qml</file>
         <file alias="./qml/components/platform/BusyIndicatorSmallPL.qml">./qml/components/platform.silica/BusyIndicatorSmallPL.qml</file>
@@ -9,7 +10,6 @@
         <file alias="./qml/components/platform/ConicalGradientPL.qml">./qml/components/platform.silica/ConicalGradientPL.qml</file>
         <file alias="./qml/components/platform/ContextMenuItemPL.qml">./qml/components/platform.silica/ContextMenuItemPL.qml</file>
         <file alias="./qml/components/platform/ContextMenuPL.qml">./qml/components/platform.silica/ContextMenuPL.qml</file>
-        <file alias="./qml/components/platform/Cover.qml">./qml/components/platform.silica/Cover.qml</file>
         <file alias="./qml/components/platform/DatePickerDialogPL.qml">./qml/components/platform.silica/DatePickerDialogPL.qml</file>
         <file alias="./qml/components/platform/DetailItemPL.qml">./qml/components/platform.silica/DetailItemPL.qml</file>
         <file alias="./qml/components/platform/DialogAutoPL.qml">./qml/components/platform.silica/DialogAutoPL.qml</file>

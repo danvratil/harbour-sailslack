@@ -20,11 +20,12 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Nemo.KeepAlive 1.2
 import "."
+import "../app" as App
 
 ApplicationWindow {
     allowedOrientations: defaultAllowedOrientations
     _defaultPageOrientations: defaultAllowedOrientations // required to fix issue #219
-    cover: Cover {}
+    cover: App.CoverPage {} // each app has its own cover in components/app.silica
     initialPage: null
 
     property real   compassOrientationOffset: 0

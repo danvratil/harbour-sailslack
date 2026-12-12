@@ -3,7 +3,9 @@ import Sailfish.Silica 1.0
 import harbour.sailslack 1.0 as Slack
 
 CoverBackground {
-    property alias model: repeater.model
+    id: cover
+
+    property bool active: status === Cover.Active
 
     Column {
         anchors {
@@ -17,6 +19,7 @@ CoverBackground {
 
         Repeater {
             id: repeater
+            model: teamsModel
 
             Column {
                 width: parent.width

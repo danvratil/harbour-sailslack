@@ -1,7 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/harbour-sailslack.qml</file>
-        <file>qml/cover/CoverPage.qml</file>
         <file>qml/dialogs/ImagePicker.qml</file>
         <file>qml/pages/About.qml</file>
         <file>qml/pages/Attachment.qml</file>
