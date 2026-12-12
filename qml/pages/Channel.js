@@ -31,10 +31,10 @@ function getIcon(model) {
 function getIconColor(model, fallback) {
     switch (model.presence) {
         case "active":
-            return "lawngreen"
+            return "#2bac76"
 
         case "away":
-            return "lightgrey"
+            return "grey"
 
         default:
             return fallback
