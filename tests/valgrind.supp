@@ -1,0 +1,7 @@
+# Vector string code in Qt reads up to 15 bytes past the end of a string, within the same aligned block
+{
+   qt-vector-string-read
+   Memcheck:Addr16
+   ...
+   fun:*qMetaTypeTypeInternal*
+}

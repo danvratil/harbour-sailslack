@@ -24,3 +24,7 @@ foreach(NAME messageformatter requestutils pages)
     set_tests_properties(${NAME} PROPERTIES ENVIRONMENT
         "HOME=${TEST_HOME};XDG_CONFIG_HOME=${TEST_HOME}/.config;XDG_DATA_HOME=${TEST_HOME}/.local/share;XDG_CACHE_HOME=${TEST_HOME}/.cache;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endforeach()
+
+# Qt Quick, Kirigami, fontconfig and the Qt network information plugin keep memory after the engine is deleted, so
+# LeakSanitizer and valgrind would fail the page test on it; they still check the unit tests for leaks
+set_property(TEST pages APPEND PROPERTY ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0;VALGRIND_OPTS=--errors-for-leak-kinds=none")

@@ -28,7 +28,7 @@ jobs:
           - name: valgrind
             cmake_args: >-
               -DCMAKE_BUILD_TYPE=Debug
-              "-DCMAKE_TEST_LAUNCHER=valgrind;--error-exitcode=1;--leak-check=full;--errors-for-leak-kinds=definite;--num-callers=30"
+              "-DCMAKE_TEST_LAUNCHER=valgrind;--error-exitcode=1;--leak-check=full;--num-callers=30;--suppressions=$PWD/tests/valgrind.supp"
 
     steps:
       - name: Install packages
@@ -58,9 +58,13 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1
           LSAN_OPTIONS: suppressions=${{ github.workspace }}/tests/lsan.supp
           UBSAN_OPTIONS: print_stacktrace=1
+          # Definite leaks fail a test; tests/CMakeLists.txt turns this off for the page test
+          VALGRIND_OPTS: --errors-for-leak-kinds=definite
           # The QML and regular expression JIT compilers confuse valgrind
           QV4_FORCE_INTERPRETER: 1
           QT_ENABLE_REGEXP_JIT: 0
+          # An incremental garbage collector step can run while the test deletes the engine and read freed memory
+          QV4_GC_TIMELIMIT: 0
         run: ctest --test-dir build --output-on-failure --timeout 1800 --output-junit junit-${{ matrix.name }}.xml
 
       - name: Show the sanitizer and valgrind errors
