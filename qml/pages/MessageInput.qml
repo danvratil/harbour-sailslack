@@ -4,6 +4,7 @@ import "../components/platform"
 Column {
     id: messageInputColumn
     property alias placeholder: messageInput.placeholderText
+    property alias inputFocus: messageInput.activeFocus
 
     signal sendMessage(string content)
 
@@ -28,9 +29,12 @@ Column {
             id: sendButton
             anchors {
                 right: parent.right
+                rightMargin: styler.themeHorizontalPageMargin
                 bottom: parent.bottom
                 bottomMargin: 30
             }
+            iconHeight: styler.themeIconSizeMedium
+            iconWidth: styler.themeIconSizeMedium
             iconName: styler.iconSend
             enabled: messageInput.text.length > 0
             opacity: enabled ? 1.0 : 0.4

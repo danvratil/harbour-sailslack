@@ -182,6 +182,12 @@ PageViewPL {
             }
         }
 
+        // keep the input in sight when the keyboard makes the list shorter
+        onHeightChanged: {
+            if (page.view.footerItem && page.view.footerItem.inputFocus)
+                page.view.positionViewAtEnd()
+        }
+
         onMovementEnded: {
             if (atBottom && messageListModel.count) {
                 furthestRead = messageListModel.get(messageListModel.count - 1).timestamp
