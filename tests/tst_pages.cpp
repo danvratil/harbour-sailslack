@@ -122,6 +122,12 @@ void TestPages::noUnexpectedWarnings()
         QRegularExpression("Attempted to evaluate an expression in an invalid context"),
         // The test environment has no XDG_RUNTIME_DIR
         QRegularExpression("XDG_RUNTIME_DIR"),
+        // Qt 5.15 and 6 deprecate onFoo in Connections; Sailfish OS has Qt 5.6, which lacks the new syntax
+        QRegularExpression("Implicitly defined onFoo properties in Connections are deprecated"),
+        // The offscreen platform can't raise the window in app.activate()
+        QRegularExpression("This plugin does not support raise\\(\\)"),
+        // Lomiri reports slow frames, which are normal under qemu or valgrind
+        QRegularExpression("Last frame took \\d+ ms to render"),
     };
 
     QStringList unexpected;
