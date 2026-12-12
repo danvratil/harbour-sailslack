@@ -1342,13 +1342,13 @@ QVariantMap SlackClient::getMessageData(const QJsonObject message) {
 
     QVariantMap data;
     data.insert("type", message.value("type").toVariant());
-    data.insert("subtype", message.value("subtype").toVariant());
+    data.insert("subtype", message.value("subtype").toString());
     data.insert("time", QVariant::fromValue(time));
     data.insert("timegroup", QVariant::fromValue(time.toString("MMMM d, yyyy")));
     data.insert("timestamp", message.value("ts").toVariant());
-    data.insert("thread_ts", message.value("thread_ts").toVariant());
+    data.insert("thread_ts", message.value("thread_ts").toString());
     data.insert("reply_count", message.value("reply_count").toInt());
-    data.insert("channel", message.value("channel").toVariant());
+    data.insert("channel", message.value("channel").toString());
     data.insert("user", user(message));
     data.insert("attachments", getAttachments(message));
     data.insert("images", getImages(message));
