@@ -1,5 +1,5 @@
 {
-    "name": "harbour-sailslack.jmlich",
+    "name": "io.github.danvratil.harbour-sailslack",
     "description": "Unofficial Slack client",
     "architecture": "@CLICK_ARCH@",
     "title": "Sailslack",
