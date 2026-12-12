@@ -77,7 +77,6 @@ set(HEADERS
     src/slackclientconfig.h
     src/slackconfig.h
     src/teamsmodel.h
-    vendor/async/future/pri/asyncfuture.h
 )
 
 qt5_add_dbus_adaptor(SOURCES src/harbour.sailslack.xml
@@ -108,7 +107,6 @@ target_compile_definitions(harbour-sailslack PRIVATE
 
 target_include_directories(harbour-sailslack PRIVATE
     src
-    vendor/async/future/pri
     ${SAILFISH_INCLUDE_DIRS}
     ${NEMONOTIFICATIONS_INCLUDE_DIRS}
     ${CONNMAN_INCLUDE_DIRS}

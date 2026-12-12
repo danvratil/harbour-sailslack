@@ -11,11 +11,11 @@
 #include <QRegularExpression>
 #include <QFile>
 #include <QHttpMultiPart>
+#include <QSharedPointer>
 #include <QtNetwork/QNetworkConfigurationManager>
 #include <nemonotifications-qt5/notification.h>
 #include <connman-qt5/networkmanager.h>
 
-#include "asyncfuture.h"
 #include "requestutils.h"
 #include "slackclient.h"
 
@@ -862,8 +862,19 @@ void SlackClient::loadConversations(QString cursor) {
       qDebug() << config->getTeamName() << ": Conversation load failed";
     }
     else {
-      auto combinator = AsyncFuture::combine();
       QString nextCursor = Request::nextCursor(data);
+
+      // When all channel infos are loaded, load the next page or start
+      auto loadNext = [nextCursor,this]() {
+          if (nextCursor.isEmpty()) {
+              updateUnreadCount();
+              start();
+          }
+          else {
+              loadConversations(nextCursor);
+          }
+      };
+      QSharedPointer<int> pendingReplies(new int(0));
 
       foreach (const QJsonValue &value, data.value("channels").toArray()) {
         QJsonObject channel = value.toObject();
@@ -886,8 +897,8 @@ void SlackClient::loadConversations(QString cursor) {
         QNetworkReply* infoReply = executeGet(infoMethod, params);
         infoReply->setProperty("channelId", channelId);
 
-        combinator << AsyncFuture::observe(infoReply, &QNetworkReply::finished).future();
-        connect(infoReply, &QNetworkReply::finished, [infoReply,infoMethod,this]() {
+        (*pendingReplies)++;
+        connect(infoReply, &QNetworkReply::finished, [infoReply,infoMethod,pendingReplies,loadNext,this]() {
             QJsonObject infoData = Request::getResult(infoReply).value("channel").toObject();
 
             QString channelId = infoReply->property("channelId").toString();
@@ -914,18 +925,17 @@ void SlackClient::loadConversations(QString cursor) {
                 storage.saveChannel(channel);
             }
             infoReply->deleteLater();
+
+            (*pendingReplies)--;
+            if (*pendingReplies == 0) {
+                loadNext();
+            }
         });
       }
 
-      AsyncFuture::observe(combinator.future()).subscribe([nextCursor,this]() {
-          if (nextCursor.isEmpty()) {
-              updateUnreadCount();
-              start();
-          }
-          else {
-              loadConversations(nextCursor);
-          }
-      });
+      if (*pendingReplies == 0) {
+          loadNext();
+      }
     }
 
     reply->deleteLater();

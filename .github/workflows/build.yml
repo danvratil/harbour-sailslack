@@ -23,8 +23,6 @@ jobs:
         SLACK_CLIENT_ID: ${{ secrets.SLACK_CLIENT_ID }}
         SLACK_CLIENT_SECRET: ${{ secrets.SLACK_CLIENT_SECRET }}
       run: |
-        git submodule init
-        git submodule update
         echo slack_client_id=${SLACK_CLIENT_ID} > slack.conf
         echo slack_client_secret=${SLACK_CLIENT_SECRET} >> slack.conf
         mkdir output

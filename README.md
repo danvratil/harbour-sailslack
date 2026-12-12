@@ -6,12 +6,6 @@ This is a fork of [Slackfish](https://github.com/markussammallahti/harbour-slack
 
 ## Development
 
-* download dependencies ([Qt AsyncFuture](https://github.com/benlau/asyncfuture))
-```
-git submodule init
-git submodule update
-```
-
 * Create [new Slack application](https://api.slack.com/apps?new_app=1)
 and insert its id and secret to file `slack.conf`:
 ```
