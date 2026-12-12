@@ -25,8 +25,8 @@ jobs:
       run: |
         git submodule init
         git submodule update
-        echo slack_client_id=${SLACK_CLIENT_ID} > .qmake.conf
-        echo slack_client_secret=${SLACK_CLIENT_SECRET} >> .qmake.conf
+        echo slack_client_id=${SLACK_CLIENT_ID} > slack.conf
+        echo slack_client_secret=${SLACK_CLIENT_SECRET} >> slack.conf
         mkdir output
 
     - name: Build armv7hl

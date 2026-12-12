@@ -13,7 +13,7 @@ git submodule update
 ```
 
 * Create [new Slack application](https://api.slack.com/apps?new_app=1)
-and insert its id and secret to file `.qmake.conf`:
+and insert its id and secret to file `slack.conf`:
 ```
 slack_client_id=xxxxxxxxxxx.xxxxxxxxxxxx
 slack_client_secret=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
@@ -25,3 +25,5 @@ slack_client_secret=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```bash
 mb2 -t SailfishOS-2.1.4.13-armv7hl build
 ```
+
+* The build uses CMake. Select the platform with `-DFLAVOR=silica`; it is the only one supported now.
