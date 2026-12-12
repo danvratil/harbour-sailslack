@@ -11,9 +11,11 @@
         <file alias="./qml/components/platform/ContextMenuPL.qml">./qml/components/platform.silica/ContextMenuPL.qml</file>
         <file alias="./qml/components/platform/Cover.qml">./qml/components/platform.silica/Cover.qml</file>
         <file alias="./qml/components/platform/DatePickerDialogPL.qml">./qml/components/platform.silica/DatePickerDialogPL.qml</file>
+        <file alias="./qml/components/platform/DetailItemPL.qml">./qml/components/platform.silica/DetailItemPL.qml</file>
         <file alias="./qml/components/platform/DialogAutoPL.qml">./qml/components/platform.silica/DialogAutoPL.qml</file>
         <file alias="./qml/components/platform/DialogListPL.qml">./qml/components/platform.silica/DialogListPL.qml</file>
         <file alias="./qml/components/platform/DialogPL.qml">./qml/components/platform.silica/DialogPL.qml</file>
+        <file alias="./qml/components/platform/DockedPanelPL.qml">./qml/components/platform.silica/DockedPanelPL.qml</file>
         <file alias="./qml/components/platform/ExpandingSectionGroupPL.qml">./qml/components/platform.silica/ExpandingSectionGroupPL.qml</file>
         <file alias="./qml/components/platform/ExpandingSectionPL.qml">./qml/components/platform.silica/ExpandingSectionPL.qml</file>
         <file alias="./qml/components/platform/FileSelectorPL.qml">./qml/components/platform.silica/FileSelectorPL.qml</file>
@@ -28,11 +30,14 @@
         <file alias="./qml/components/platform/MenuDrawerSubmenuItemPL.qml">./qml/components/platform.silica/MenuDrawerSubmenuItemPL.qml</file>
         <file alias="./qml/components/platform/MenuDrawerSubmenuPL.qml">./qml/components/platform.silica/MenuDrawerSubmenuPL.qml</file>
         <file alias="./qml/components/platform/PageEmptyPL.qml">./qml/components/platform.silica/PageEmptyPL.qml</file>
+        <file alias="./qml/components/platform/PageHeaderPL.qml">./qml/components/platform.silica/PageHeaderPL.qml</file>
         <file alias="./qml/components/platform/PageListPL.qml">./qml/components/platform.silica/PageListPL.qml</file>
+        <file alias="./qml/components/platform/PageMenuBottomPL.qml">./qml/components/platform.silica/PageMenuBottomPL.qml</file>
         <file alias="./qml/components/platform/PageMenuItemPL.qml">./qml/components/platform.silica/PageMenuItemPL.qml</file>
         <file alias="./qml/components/platform/PageMenuPL.qml">./qml/components/platform.silica/PageMenuPL.qml</file>
         <file alias="./qml/components/platform/PagePL.qml">./qml/components/platform.silica/PagePL.qml</file>
         <file alias="./qml/components/platform/PopupPL.qml">./qml/components/platform.silica/PopupPL.qml</file>
+        <file alias="./qml/components/platform/ProgressBarPL.qml">./qml/components/platform.silica/ProgressBarPL.qml</file>
         <file alias="./qml/components/platform/RemorsePopupPL.qml">./qml/components/platform.silica/RemorsePopupPL.qml</file>
         <file alias="./qml/components/platform/SearchFieldPL.qml">./qml/components/platform.silica/SearchFieldPL.qml</file>
         <file alias="./qml/components/platform/SectionHeaderPL.qml">./qml/components/platform.silica/SectionHeaderPL.qml</file>
