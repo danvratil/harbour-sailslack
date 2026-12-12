@@ -2,11 +2,10 @@
 #include "sailslack_adaptor.h"
 
 #include <QDebug>
-#include <QtQuick/QQuickItem>
 
-NotificationListener::NotificationListener(QQuickView *view, QObject *parent)
+NotificationListener::NotificationListener(QObject *root, QObject *parent)
     : QObject(parent)
-    , view(view) {
+    , root(root) {
 
     new SailslackAdaptor(this);
     QDBusConnection connection = QDBusConnection::sessionBus();
@@ -24,7 +23,7 @@ NotificationListener::NotificationListener(QQuickView *view, QObject *parent)
 void NotificationListener::activate(const QString &teamId, const QString &channelId) {
     qDebug() << "Activate notification received" << teamId << channelId;
 
-    QMetaObject::invokeMethod(view->rootObject(), "activateChannel",
+    QMetaObject::invokeMethod(root, "activateChannel",
                               Q_ARG(QVariant, QVariant(teamId)),
                               Q_ARG(QVariant, QVariant(channelId)));
 }

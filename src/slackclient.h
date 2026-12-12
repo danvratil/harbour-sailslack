@@ -10,6 +10,10 @@
 #include <QTimer>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
+#include <QHash>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QNetworkInformation>
+#endif
 
 #include "slackclientconfig.h"
 #include "slackstream.h"
@@ -60,7 +64,7 @@ public:
     int getUnreadCount() const { return unreadCount; }
 
     ConnectionStatus getConnectionStatus() const { return connectionStatus; }
-    bool getNetworkAccessible() const { return networkAccessible == QNetworkAccessManager::Accessible; }
+    bool getNetworkAccessible() const { return networkAccessible; }
 
 signals:
     void teamChanged();
@@ -133,8 +137,16 @@ public slots:
     void loadUserForChat(QString userId, QJsonObject chat);
     void loadUserInfo(QString userId);
 
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     void handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible);
+#else
+    void handleReachabilityChanged(QNetworkInformation::Reachability reachability);
+#endif
+#ifdef MER_EDITION_SAILFISH
     void defaultRouteChanged(NetworkService* defaultRoute);
+#else
+    void handleNotificationAction(uint id, const QString &action);
+#endif
 
     void handleStreamStart();
     void handleStreamEnd();
@@ -200,14 +212,19 @@ private:
     QVariantMap user(const QJsonObject &data);
 
     QPointer<QNetworkAccessManager> networkAccessManager;
+#ifdef MER_EDITION_SAILFISH
     QPointer<NetworkManager> connManager;
+#else
+    // Desktop notification id of each channel
+    QHash<QString, uint> notificationIds;
+#endif
     QPointer<SlackClientConfig> config;
     QPointer<SlackStream> stream;
     QPointer<QTimer> reconnectTimer;
     Storage storage;
     MessageFormatter messageFormatter;
 
-    QNetworkAccessManager::NetworkAccessibility networkAccessible = QNetworkAccessManager::UnknownAccessibility;
+    bool networkAccessible = false;
     QString networkDefaultRoute;
 
     bool initialized = false;

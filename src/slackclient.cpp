@@ -12,9 +12,14 @@
 #include <QFile>
 #include <QHttpMultiPart>
 #include <QSharedPointer>
-#include <QtNetwork/QNetworkConfigurationManager>
+#ifdef MER_EDITION_SAILFISH
 #include <nemonotifications-qt5/notification.h>
 #include <connman-qt5/networkmanager.h>
+#else
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusReply>
+#endif
 
 #include "requestutils.h"
 #include "slackclient.h"
@@ -32,7 +37,9 @@ SlackClient::SlackClient(const QString &team, QObject *parent)
     , appActive(true)
     , activeWindow("init")
     , networkAccessManager(new QNetworkAccessManager(this))
+#ifdef MER_EDITION_SAILFISH
     , connManager(new NetworkManager(this))
+#endif
     , config(new SlackClientConfig(team, this))
     , stream(new SlackStream(this))
     , reconnectTimer(new QTimer(this))
@@ -41,11 +48,27 @@ SlackClient::SlackClient(const QString &team, QObject *parent)
 {
     qDebug() << "Creating SlackClient for" << config->getTeamName();
 
-    networkAccessible = networkAccessManager->networkAccessible();
-    networkDefaultRoute = connManager->defaultRoute()->path();
-
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    networkAccessible = networkAccessManager->networkAccessible() == QNetworkAccessManager::Accessible;
     connect(networkAccessManager, SIGNAL(networkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)), this, SLOT(handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)));
+#else
+    // Without a reachability backend, assume the network is there
+    networkAccessible = true;
+    if (QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability)) {
+        QNetworkInformation *info = QNetworkInformation::instance();
+        handleReachabilityChanged(info->reachability());
+        connect(info, &QNetworkInformation::reachabilityChanged, this, &SlackClient::handleReachabilityChanged);
+    }
+#endif
+
+#ifdef MER_EDITION_SAILFISH
+    networkDefaultRoute = connManager->defaultRoute()->path();
     connect(connManager, SIGNAL(defaultRouteChanged(NetworkService*)), this, SLOT(defaultRouteChanged(NetworkService*)));
+#else
+    QDBusConnection::sessionBus().connect("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                          "org.freedesktop.Notifications", "ActionInvoked",
+                                          this, SLOT(handleNotificationAction(uint, QString)));
+#endif
     connect(reconnectTimer, SIGNAL(timeout()), this, SLOT(reconnect()));
 
     connect(stream, SIGNAL(connected()), this, SLOT(handleStreamStart()));
@@ -76,6 +99,7 @@ void SlackClient::setActiveWindow(QString windowId) {
     clearNotifications(activeWindow);
 }
 
+#ifdef MER_EDITION_SAILFISH
 void SlackClient::clearNotifications(QString channelId) {
   foreach (QObject* object, Notification::notifications()) {
       Notification* n = qobject_cast<Notification*>(object);
@@ -86,18 +110,49 @@ void SlackClient::clearNotifications(QString channelId) {
       delete n;
   }
 }
-
-void SlackClient::handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible) {
-    qDebug() << "Network accessible changed" << accessible;
-    networkAccessible = accessible;
-
-    if (networkAccessible == QNetworkAccessManager::Accessible) {
-        Q_EMIT networkAccessibleChanged(true);
-    } else {
-        Q_EMIT networkAccessibleChanged(false);
+#else
+void SlackClient::clearNotifications(QString channelId) {
+    if (!notificationIds.contains(channelId)) {
+        return;
     }
+
+    QDBusMessage message = QDBusMessage::createMethodCall("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                                          "org.freedesktop.Notifications", "CloseNotification");
+    message << notificationIds.take(channelId);
+    QDBusConnection::sessionBus().send(message);
 }
 
+void SlackClient::handleNotificationAction(uint id, const QString &action) {
+    QString channelId = notificationIds.key(id);
+    if (channelId.isEmpty() || action != "default") {
+        return;
+    }
+
+    // The same call as the remote action of a Sailfish OS notification
+    QDBusMessage message = QDBusMessage::createMethodCall("harbour.sailslack", "/", "harbour.sailslack", "activate");
+    message << team << channelId;
+    QDBusConnection::sessionBus().send(message);
+}
+#endif
+
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+void SlackClient::handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible) {
+    qDebug() << "Network accessible changed" << accessible;
+    networkAccessible = accessible == QNetworkAccessManager::Accessible;
+
+    Q_EMIT networkAccessibleChanged(networkAccessible);
+}
+#else
+void SlackClient::handleReachabilityChanged(QNetworkInformation::Reachability reachability) {
+    qDebug() << "Network reachability changed" << reachability;
+    networkAccessible = reachability == QNetworkInformation::Reachability::Online
+                        || reachability == QNetworkInformation::Reachability::Unknown;
+
+    Q_EMIT networkAccessibleChanged(networkAccessible);
+}
+#endif
+
+#ifdef MER_EDITION_SAILFISH
 void SlackClient::defaultRouteChanged(NetworkService* defaultRoute) {
     qDebug() << "Name: " << defaultRoute->name()
              << "Valid:" << defaultRoute->isValid()
@@ -119,6 +174,7 @@ void SlackClient::defaultRouteChanged(NetworkService* defaultRoute) {
     }
     networkDefaultRoute = defaultRoute->path();
 }
+#endif
 
 void SlackClient::setConnectionStatus(ConnectionStatus status) {
     if (connectionStatus != status) {
@@ -462,7 +518,7 @@ void SlackClient::logout() {
 }
 
 void SlackClient::testLogin() {
-    if (networkAccessible != QNetworkAccessManager::Accessible) {
+    if (!networkAccessible) {
         qDebug() << config->getTeamName() << ": Login failed no network" << networkAccessible;
         emit testConnectionFail();
         return;
@@ -1568,6 +1624,7 @@ void SlackClient::sendNotification(QString channelId, QString title, QString tex
 
     clearNotifications(channelId);
 
+#ifdef MER_EDITION_SAILFISH
     Notification notification;
 
     notification.setAppName("Sailslack");
@@ -1587,6 +1644,22 @@ void SlackClient::sendNotification(QString channelId, QString title, QString tex
     }
     notification.setRemoteAction(Notification::remoteAction("default", "", "harbour.sailslack", "/", "harbour.sailslack", "activate", arguments));
     notification.publish();
+#else
+    QVariantMap hints;
+    hints.insert("category", "im.received");
+    hints.insert("desktop-entry", "harbour-sailslack");
+
+    QDBusMessage message = QDBusMessage::createMethodCall("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                                          "org.freedesktop.Notifications", "Notify");
+    message << QString("Sailslack") << uint(0) << QString("harbour-sailslack") << title << body
+            << (QStringList() << "default" << tr("Open")) << hints << int(-1);
+    QDBusReply<uint> reply = QDBusConnection::sessionBus().call(message);
+    if (reply.isValid()) {
+        notificationIds.insert(channelId, reply.value());
+    } else {
+        qWarning() << "Notification failed:" << reply.error().message();
+    }
+#endif
 }
 
 void SlackClient::updateUnreadCount() {
