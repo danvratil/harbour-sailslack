@@ -1,0 +1,1 @@
+../platform.qtcontrols/ImagePickerPL.qml

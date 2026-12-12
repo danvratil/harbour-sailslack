@@ -37,6 +37,11 @@ ApplicationWindowPL {
         TeamList.init()
     }
 
+    // The Kirigami page components translate their button texts with it
+    function tr(message) {
+        return qsTr(message)
+    }
+
     function activateChannel(teamId, channelId) {
         console.log("Navigate to", teamId, channelId)
 
