@@ -1,0 +1,15 @@
+{
+    "name": "harbour-sailslack.jmlich",
+    "description": "Unofficial Slack client",
+    "architecture": "@CLICK_ARCH@",
+    "title": "Sailslack",
+    "hooks": {
+        "harbour-sailslack": {
+            "apparmor": "harbour-sailslack.apparmor",
+            "desktop": "harbour-sailslack.desktop"
+        }
+    },
+    "version": "@PROJECT_VERSION@",
+    "maintainer": "Jozef Mlich <jmlich83@gmail.com>",
+    "framework": "@CLICK_FRAMEWORK@"
+}

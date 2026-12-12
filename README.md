@@ -20,8 +20,8 @@ slack_client_secret=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 mb2 -t SailfishOS-2.1.4.13-armv7hl build
 ```
 
-* The build uses CMake. Select the platform with `-DFLAVOR=silica` (Qt 5) or `-DFLAVOR=kirigami` (Qt 6). For a
-desktop build:
+* The build uses CMake. Select the platform with `-DFLAVOR=silica` (Qt 5), `-DFLAVOR=kirigami` (Qt 6) or
+`-DFLAVOR=uuitk` (Ubuntu Touch, Qt 5; `clickable build` uses `clickable.yaml`). For a desktop build:
 ```bash
 cmake -B build -DFLAVOR=kirigami
 cmake --build build

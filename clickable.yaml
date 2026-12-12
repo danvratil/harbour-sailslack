@@ -1,0 +1,8 @@
+clickable_minimum_required: 8.6.0
+
+kill: harbour-sailslack
+ignore_review_errors: true
+
+builder: cmake
+build_args:
+- -DFLAVOR=uuitk
