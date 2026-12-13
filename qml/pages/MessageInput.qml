@@ -17,10 +17,11 @@ Column {
 
     Item {
         width: parent.width
-        height: Math.max(messageInput.height, sendButton.height + 30)
+        height: Math.max(messageInput.height, sendButton.height)
 
         TextAreaPL {
             id: messageInput
+            anchors.bottom: parent.bottom
             anchors.right: sendButton.left
             anchors.rightMargin: styler.themePaddingSmall
             label: placeholderText
@@ -32,10 +33,10 @@ Column {
                 right: parent.right
                 rightMargin: styler.themeHorizontalPageMargin
                 bottom: parent.bottom
-                bottomMargin: 30
             }
-            iconHeight: styler.themeIconSizeMedium
-            iconWidth: styler.themeIconSizeMedium
+            // At most as high as a one-line input: the input is one line on a desktop, more on a phone
+            iconHeight: Math.min(styler.themeIconSizeMedium, messageInput.implicitHeight / (1 + padding))
+            iconWidth: iconHeight
             iconName: styler.iconSend
             enabled: messageInput.text.length > 0
             opacity: enabled ? 1.0 : 0.4
