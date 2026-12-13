@@ -5,7 +5,8 @@ ListItem {
     property var menu: null
     property int contentHeight
 
-    height: visible ? implicitHeight : 0
+    // At least the Lomiri height, taller when the content needs it
+    height: visible ? Math.max(implicitHeight, contentHeight + divider.height) : 0
     leadingActions: menu && menu.enabled ? menu : null
 
     property bool emphasized: false
