@@ -34,8 +34,9 @@ int main(int argc, char *argv[])
     // The QML keeps the old Connections syntax for Qt 5.6 on Sailfish OS
     QLoggingCategory::setFilterRules(QStringLiteral("qt.qml.connections=false"));
 
-    QQmlApplicationEngine *appEngine = new QQmlApplicationEngine(app.data());
-    QQmlEngine *engine = appEngine;
+    // No parent: the engine must go before QApplication, which deletes the widget style first
+    QScopedPointer<QQmlApplicationEngine> appEngine(new QQmlApplicationEngine());
+    QQmlEngine* engine = appEngine.data();
 #endif
 
     QSettings settings;
