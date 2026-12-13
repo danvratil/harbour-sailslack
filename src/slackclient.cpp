@@ -1507,6 +1507,9 @@ QVariantList SlackClient::getAttachments(QJsonObject message) {
         data.insert("indicatorColor", QVariant(color));
         data.insert("fields", QVariant(fields));
         data.insert("images", QVariant(images));
+        // A link preview shows its picture as a thumbnail; a forwarded message shows its files in full
+        bool isShare = attachment.value("is_share").toBool();
+        data.insert("isLinkPreview", QVariant(attachment.contains("from_url") && !isShare));
 
         attachments.append(data);
     }
@@ -1584,6 +1587,16 @@ QVariantList SlackClient::getAttachmentImages(QJsonObject attachment) {
 
         QVariantMap image;
         image.insert("url", attachment.value("image_url"));
+        image.insert("size", size);
+
+        images.append(image);
+    } else if (attachment.contains("thumb_url")) {
+        QVariantMap size;
+        size.insert("width", attachment.value("thumb_width"));
+        size.insert("height", attachment.value("thumb_height"));
+
+        QVariantMap image;
+        image.insert("url", attachment.value("thumb_url"));
         image.insert("size", size);
 
         images.append(image);

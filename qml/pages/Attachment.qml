@@ -28,11 +28,12 @@ Column {
         Rectangle {
             id: color
             width: styler.themePaddingSmall
-            height: parent.height
+            height: contentColumn.height
             color: attachment.indicatorColor === "theme" ? styler.themeHighlightColor : attachment.indicatorColor
         }
 
         Column {
+            id: contentColumn
             width: parent.width - color.width - styler.themePaddingMedium
             spacing: styler.themePaddingSmall
 
@@ -61,11 +62,19 @@ Column {
                 model: attachment.images
 
                 Image {
-                    width: parent.width
+                    // The size from Slack, scaled down to the width, and to a thumbnail for a link preview
+                    property real naturalWidth: model.size.width > 0 ? model.size.width : contentColumn.width
+                    property real naturalHeight: model.size.height > 0 ? model.size.height : naturalWidth * 3 / 4
+                    property real maxHeight: attachment.isLinkPreview ? styler.themeItemSizeLarge * 2 : contentColumn.width
+                    property real fit: Math.min(1, contentColumn.width / naturalWidth, maxHeight / naturalHeight)
+
+                    width: Math.round(naturalWidth * fit)
+                    height: Math.round(naturalHeight * fit)
                     fillMode: Image.PreserveAspectFit
+                    asynchronous: true
                     source: model.url
-                    sourceSize.width: model.size.width
-                    sourceSize.height: model.size.height
+                    sourceSize.width: width
+                    sourceSize.height: height
                 }
             }
         }
