@@ -65,7 +65,8 @@ PageViewPL {
             ChannelIcon {
                 id: icon
                 kind: Channel.getIcon(model)
-                color: delegate.highlighted ? currentColor : Channel.getIconColor(model, currentColor)
+                color: currentColor
+                presence: delegate.highlighted ? "" : (model.presence || "")
                 anchors.verticalCenter: parent.verticalCenter
             }
 

@@ -27,16 +27,3 @@ function getIcon(model) {
             return "chat"
     }
 }
-
-function getIconColor(model, fallback) {
-    switch (model.presence) {
-        case "active":
-            return "#2bac76"
-
-        case "away":
-            return "grey"
-
-        default:
-            return fallback
-    }
-}
