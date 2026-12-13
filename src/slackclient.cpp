@@ -1482,6 +1482,8 @@ QVariantList SlackClient::getAttachments(QJsonObject message) {
         QString pretext = attachment.value("pretext").toString();
         QString text = attachment.value("text").toString();
         QString fallback = attachment.value("fallback").toString();
+        QString author = attachment.value("author_name").toString();
+        QString footer = attachment.value("footer").toString();
         QString color = getAttachmentColor(attachment);
         QVariantList fields = getAttachmentFields(attachment);
         QVariantList images = getAttachmentImages(attachment);
@@ -1490,6 +1492,7 @@ QVariantList SlackClient::getAttachments(QJsonObject message) {
         messageFormatter.replaceLinks(text);
         messageFormatter.replaceLinks(fallback);
         messageFormatter.replaceEmoji(text);
+        messageFormatter.replaceLinks(footer);
 
         int index = text.indexOf(' ', 250);
         if (index > 0) {
@@ -1507,6 +1510,8 @@ QVariantList SlackClient::getAttachments(QJsonObject message) {
         data.insert("indicatorColor", QVariant(color));
         data.insert("fields", QVariant(fields));
         data.insert("images", QVariant(images));
+        data.insert("author", QVariant(author));
+        data.insert("footer", QVariant(footer));
         // A link preview shows its picture as a thumbnail; a forwarded message shows its files in full
         bool isShare = attachment.value("is_share").toBool();
         data.insert("isLinkPreview", QVariant(attachment.contains("from_url") && !isShare));
@@ -1599,6 +1604,26 @@ QVariantList SlackClient::getAttachmentImages(QJsonObject attachment) {
         image.insert("url", attachment.value("thumb_url"));
         image.insert("size", size);
 
+        images.append(image);
+    }
+
+    // The files of a forwarded message
+    QStringList imageTypes = { "jpg", "png", "gif" };
+    QVariantList files;
+    const QJsonArray fileList = attachment.value("files").toArray();
+    for (const QJsonValue& value : fileList) {
+        QJsonObject file = value.toObject();
+        if (imageTypes.contains(file.value("filetype").toString())) {
+            getImageData(file, files);
+        }
+    }
+    for (const QVariant& value : std::as_const(files)) {
+        QVariantMap file = value.toMap();
+
+        QVariantMap image;
+        image.insert("url", file.value("thumbUrl"));
+        image.insert("size", file.value("thumbSize"));
+        image.insert("title", file.value("title"));
         images.append(image);
     }
 

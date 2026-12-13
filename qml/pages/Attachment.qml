@@ -41,6 +41,14 @@ Column {
                 width: parent.width
                 font.pixelSize: styler.themeFontSizeSmall
                 font.weight: Font.Bold
+                value: attachment.author
+                visible: text.length > 0
+            }
+
+            RichTextLabel {
+                width: parent.width
+                font.pixelSize: styler.themeFontSizeSmall
+                font.weight: Font.Bold
                 value: attachment.title
                 visible: text.length > 0
                 onLinkActivated: linkClicked(link)
@@ -76,6 +84,14 @@ Column {
                     sourceSize.width: width
                     sourceSize.height: height
                 }
+            }
+
+            RichTextLabel {
+                width: parent.width
+                font.pixelSize: styler.themeFontSizeExtraSmall
+                value: attachment.footer
+                visible: text.length > 0
+                onLinkActivated: linkClicked(link)
             }
         }
     }
