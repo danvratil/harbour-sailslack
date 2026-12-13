@@ -14,6 +14,7 @@ Kirigami.Page {
     property var   pageMenu
     property var   pageMenuBottom
     property bool  currentPage: app.pages.currentItem === page
+    readonly property real scrollBarWidth: scrollBar.width
 
     signal pageStatusActivating
     signal pageStatusActive
@@ -34,7 +35,7 @@ Kirigami.Page {
         id: listView
         anchors.fill: parent
         clip: true
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar { id: scrollBar }
     }
 
     onCurrentPageChanged: {

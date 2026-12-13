@@ -5,10 +5,11 @@ Column {
     id: messageInputColumn
     property alias placeholder: messageInput.placeholderText
     property alias inputFocus: messageInput.activeFocus
+    property real rightInset: 0
 
     signal sendMessage(string content)
 
-    width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 1 : 0)
+    width: parent.width - rightInset - styler.themePaddingLarge * (app.screenLarge ? 1 : 0)
 
     Spacer {
         height: styler.themePaddingLarge

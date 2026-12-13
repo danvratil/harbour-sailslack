@@ -10,6 +10,7 @@ Page {
     property alias  view: listView
     property alias  pageMenu: menuLoader.sourceComponent
     property alias  pageMenuBottom: menuBottomLoader.sourceComponent
+    readonly property real scrollBarWidth: 0
 
     signal pageStatusActivating
     signal pageStatusActive

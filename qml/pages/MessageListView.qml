@@ -156,6 +156,7 @@ PageViewPL {
 
     view.footer: MessageInput {
         visible: inputEnabled
+        rightInset: page.scrollBarWidth
         placeholder: (thread ? qsTr("Message thread in %1%2") : qsTr("Message %1%2")).arg("#").arg(channel.name)
         onSendMessage: {
             var threadId = thread && thread.thread_ts;

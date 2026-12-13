@@ -25,6 +25,7 @@ Page {
     property var    pageMenu
     property var    pageMenuBottom
     property int    status: StackView.status
+    readonly property real scrollBarWidth: scrollBar.width
 
     signal pageStatusActivating
     signal pageStatusActive
@@ -34,7 +35,7 @@ Page {
         id: listView
         anchors.fill: parent
         clip: true
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ScrollBar { id: scrollBar; policy: ScrollBar.AsNeeded }
     }
 
     Connections {
