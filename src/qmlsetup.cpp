@@ -2,6 +2,7 @@
 
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <qqml.h>
 
 #include "authserver.h"
 #include "filemodel.h"
