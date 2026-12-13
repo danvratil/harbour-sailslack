@@ -63,12 +63,11 @@ jobs:
       if: contains(github.ref, 'release')
       run: |
         set -x
-        assets=()
-        for asset in output/*.rpm; do
-          assets+=("-a" "$asset")
-        done
-        tag_name="${GITHUB_REF##*/}"
-        hub release create "${assets[@]}" -m "$tag_name" "$tag_name"
+        tag_name="${GITHUB_REF_NAME}"
+        if gh release view "$tag_name" >/dev/null 2>&1; then
+          gh release upload "$tag_name" output/*.rpm --clobber
+        else
+          gh release create "$tag_name" output/*.rpm --title "$tag_name" --notes ""
+        fi
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
