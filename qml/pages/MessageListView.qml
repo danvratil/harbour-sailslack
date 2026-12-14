@@ -115,9 +115,6 @@ PageViewPL {
                     readTimer.restart()
                 }
             }
-            else if (messageObject.op === 'prepend') {
-                loading = false
-            }
         }
     }
 
@@ -296,11 +293,10 @@ PageViewPL {
     function handleHistorySuccess(channelId, messages, hasMore) {
         if (channelId === channel.id) {
             hasMoreMessages = hasMore
-            loader.sendMessage({
-                op: 'prepend',
-                model: messageListModel,
-                messages: messages
-            })
+            for (var i = 0; i < messages.length; i++) {
+                messageListModel.insert(i, messages[i])
+            }
+            loading = false
         }
     }
 
