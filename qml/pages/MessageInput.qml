@@ -47,7 +47,8 @@ Column {
             iconHeight: Math.min(styler.themeIconSizeMedium, messageInput.implicitHeight / (1 + padding))
             iconWidth: iconHeight
             iconName: styler.iconSend
-            enabled: messageInput.text.length > 0
+            // A word that the keyboard has not confirmed yet is not in the text
+            enabled: messageInput.text.length > 0 || messageInput.inputMethodComposing === true
             opacity: enabled ? 1.0 : 0.4
             onClicked: handleSendMessage()
         }
@@ -58,6 +59,7 @@ Column {
     }
 
     function handleSendMessage() {
+        Qt.inputMethod.commit()
         var input = messageInput.text
         messageInput.text = messageInput.text + " " // Silica bug
         messageInput.text = ""
