@@ -10,7 +10,7 @@ for platform in ${platforms[@]}; do
     (
         echo "<RCC>"
         echo "    <qresource prefix=\"/\">"
-        for i in $(find ./qml/components/app.$platform ./qml/components/platform.$platform -name '*.qml' 2>/dev/null|sort); do
+        for i in $(find ./qml/components/app.$platform ./qml/components/platform.$platform -name '*.qml' -o -name '*.svg' 2>/dev/null|sort); do
             x=${i/.$platform/}
             echo "        <file alias=\"$x\">$i</file>";
         done

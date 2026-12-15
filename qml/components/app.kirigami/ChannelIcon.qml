@@ -14,8 +14,9 @@ Item {
         anchors.fill: parent
         isMask: true
         color: parent.color
-        source: kind === "chat" ? "im-user" : kind === "private" ? "object-locked" : "group"
-        fallback: kind === "chat" ? "user" : "unknown"
+        // "im-user" of some icon themes is a color picture, which the mask turns into a rectangle
+        source: kind === "chat" ? Qt.resolvedUrl("user.svg") : kind === "private" ? "object-locked" : "group"
+        fallback: "unknown"
     }
 
     Rectangle {
