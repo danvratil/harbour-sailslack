@@ -21,7 +21,12 @@ int main(int argc, char *argv[])
     QQmlEngine *engine = view->engine();
 #else
     QScopedPointer<QApplication> app(new QApplication(argc, argv));
+#ifdef UUITK_EDITION
+    // A confined app may only write to the folders with the name of its package
+    QCoreApplication::setOrganizationName(CLICK_NAME);
+#else
     QCoreApplication::setOrganizationName("harbour-sailslack");
+#endif
     QCoreApplication::setApplicationName("harbour-sailslack");
     QGuiApplication::setApplicationDisplayName("Sailslack");
     QGuiApplication::setDesktopFileName("harbour-sailslack");
@@ -66,8 +71,16 @@ int main(int argc, char *argv[])
 #endif
 
     QScopedPointer<NotificationListener> listener;
-    QTimer::singleShot(0, [&listener, root]() mutable {
+    QTimer::singleShot(0, [&]() mutable {
         listener.reset(new NotificationListener(root));
+#ifdef UUITK_EDITION
+        // A tapped notification starts the app with the URL; UrlOpener.qml gets the URL when the app runs already
+        appEngine->rootContext()->setContextProperty("notificationListener", listener.data());
+        appEngine->load(QUrl("qrc:/UrlOpener.qml"));
+        if (QCoreApplication::arguments().size() > 1) {
+            listener->openUrl(QCoreApplication::arguments().at(1));
+        }
+#endif
     });
     int result = app->exec();
 

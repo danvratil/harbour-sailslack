@@ -1,12 +1,17 @@
 {
-    "name": "io.github.danvratil.harbour-sailslack",
+    "name": "@CLICK_NAME@",
     "description": "Unofficial Slack client",
     "architecture": "@CLICK_ARCH@",
     "title": "Sailslack",
     "hooks": {
         "harbour-sailslack": {
             "apparmor": "harbour-sailslack.apparmor",
-            "desktop": "harbour-sailslack.desktop"
+            "desktop": "harbour-sailslack.desktop",
+            "urls": "harbour-sailslack.url-dispatcher"
+        },
+        "push": {
+            "apparmor": "push-helper.apparmor",
+            "push-helper": "push-helper.json"
         }
     },
     "version": "@PROJECT_VERSION@",

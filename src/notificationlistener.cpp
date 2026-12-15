@@ -2,11 +2,13 @@
 #include "sailslack_adaptor.h"
 
 #include <QDebug>
+#include <QRegularExpression>
 
 NotificationListener::NotificationListener(QObject *root, QObject *parent)
     : QObject(parent)
     , root(root) {
 
+#ifndef UUITK_EDITION // a confined app can't own this name, it gets the URL of the notification
     new SailslackAdaptor(this);
     QDBusConnection connection = QDBusConnection::sessionBus();
     if (!connection.registerObject("/", this)) {
@@ -18,6 +20,24 @@ NotificationListener::NotificationListener(QObject *root, QObject *parent)
         return;
     }
     qDebug() << "NotificationListener set up";
+#endif
+}
+
+QString NotificationListener::channelUrl(const QString& teamId, const QString& channelId)
+{
+    return QString("sailslack://channel/%1/%2").arg(teamId, channelId);
+}
+
+void NotificationListener::openUrl(const QString& url)
+{
+    // Any app can open a URL, so accept nothing but the two ids
+    static const QRegularExpression expression("^sailslack://channel/([A-Za-z0-9-]+)/([A-Za-z0-9]+)$");
+    const QRegularExpressionMatch match = expression.match(url);
+    if (!match.hasMatch()) {
+        qWarning() << "Unknown URL:" << url;
+        return;
+    }
+    activate(match.captured(1), match.captured(2));
 }
 
 void NotificationListener::activate(const QString &teamId, const QString &channelId) {

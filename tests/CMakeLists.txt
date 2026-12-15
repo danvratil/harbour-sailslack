@@ -1,6 +1,6 @@
 find_package(Qt${QT_MAJOR} COMPONENTS Test REQUIRED)
 
-set(UNIT_TESTS messageformatter requestutils storage teamsmodel)
+set(UNIT_TESTS messageformatter requestutils notification storage teamsmodel)
 
 # Besides the log, each test writes JUnit with the message of each failed check
 foreach(NAME ${UNIT_TESTS} pages)

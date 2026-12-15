@@ -1,0 +1,116 @@
+#include <QtTest>
+
+#include <QDBusConnection>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include "notificationlistener.h"
+#include "slackclient.h"
+
+// Stands for the main window
+class Window : public QObject {
+    Q_OBJECT
+
+public:
+    QStringList opened;
+
+public slots:
+    void activateChannel(const QVariant& teamId, const QVariant& channelId)
+    {
+        opened.append(teamId.toString() + " " + channelId.toString());
+    }
+};
+
+// Stands for the push service of Ubuntu Touch
+class Postal : public QObject {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "com.lomiri.Postal")
+
+public:
+    QStringList calls;
+
+public slots:
+    void Post(const QString& appId, const QString& message) { calls << "Post" << appId << message; }
+    void ClearPersistent(const QString& appId, const QString& tag) { calls << "ClearPersistent" << appId << tag; }
+};
+
+class TestNotification : public QObject {
+    Q_OBJECT
+
+private slots:
+    void openUrl();
+    void openUnknownUrl_data();
+    void openUnknownUrl();
+    void postal();
+};
+
+void TestNotification::openUrl()
+{
+    Window window;
+    NotificationListener listener(&window);
+    listener.openUrl(NotificationListener::channelUrl("T1", "C1"));
+    QCOMPARE(window.opened, QStringList("T1 C1"));
+}
+
+void TestNotification::openUnknownUrl_data()
+{
+    QTest::addColumn<QString>("url");
+    QTest::newRow("empty") << "";
+    QTest::newRow("other scheme") << "https://channel/T1/C1";
+    QTest::newRow("no channel") << "sailslack://channel/T1";
+    QTest::newRow("more text") << "sailslack://channel/T1/C1?x=1";
+    QTest::newRow("path") << "sailslack://channel/../C1";
+}
+
+void TestNotification::openUnknownUrl()
+{
+    QFETCH(QString, url);
+    Window window;
+    NotificationListener listener(&window);
+    listener.openUrl(url);
+    QCOMPARE(window.opened, QStringList());
+}
+
+void TestNotification::postal()
+{
+#ifndef UUITK_EDITION
+    QSKIP("Only Ubuntu Touch has the Postal service");
+#else
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        QSKIP("No session bus");
+
+    const QString appId = "io.github.danvratil.harbour-sailslack_harbour-sailslack";
+    Postal postal;
+    QVERIFY(bus.registerObject("/com/lomiri/Postal/io_2egithub_2edanvratil_2eharbour_2dsailslack", &postal,
+        QDBusConnection::ExportAllSlots));
+    QVERIFY(bus.registerService("com.lomiri.Postal"));
+
+    SlackClient client("T1");
+    client.handleStreamMessage(QJsonObject {
+        { "type", "desktop_notification" }, { "channel", "C1" }, { "subtitle", "general" }, { "content", "Hello" } });
+
+    // The new notification replaces the old one of the channel
+    QCOMPARE(postal.calls.size(), 6);
+    QCOMPARE(postal.calls.mid(0, 3), QStringList({ "ClearPersistent", appId, "C1" }));
+    QCOMPARE(postal.calls.mid(3, 2), QStringList({ "Post", appId }));
+
+    const QJsonObject message = QJsonDocument::fromJson(postal.calls.at(5).toUtf8()).object();
+    const QJsonObject notification = message.value("notification").toObject();
+    const QJsonObject card = notification.value("card").toObject();
+    QCOMPARE(notification.value("tag").toString(), QString("C1"));
+    QCOMPARE(card.value("body").toString(), QString("Hello"));
+    QVERIFY(card.value("popup").toBool());
+    QVERIFY(card.value("persist").toBool());
+    QCOMPARE(card.value("actions").toArray(), QJsonArray { "sailslack://channel/T1/C1" });
+
+    // Opening the channel clears it
+    postal.calls.clear();
+    client.setActiveWindow("C1");
+    QCOMPARE(postal.calls, QStringList({ "ClearPersistent", appId, "C1" }));
+#endif
+}
+
+QTEST_GUILESS_MAIN(TestNotification)
+#include "tst_notification.moc"

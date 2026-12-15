@@ -33,6 +33,8 @@ elseif(FLAVOR STREQUAL "kirigami")
 elseif(FLAVOR STREQUAL "uuitk")
     # A click package runs in its own folder
     add_definitions(-DTRANSLATION_FOLDER="./share/harbour-sailslack/translations")
+    set(CLICK_NAME "io.github.danvratil.harbour-sailslack")
+    add_definitions(-DUUITK_EDITION -DCLICK_NAME="${CLICK_NAME}")
     add_subdirectory(click)
 else()
     message(FATAL_ERROR "Unsupported platform '${FLAVOR}'. Supported platforms: silica, kirigami, uuitk.")
@@ -107,7 +109,7 @@ set(RESOURCES
     platform-${FLAVOR}.qrc
 )
 if(FLAVOR STREQUAL "uuitk")
-    # qtquickcontrols2.conf selects the Suru style
+    # qtquickcontrols2.conf selects the Suru style, UrlOpener.qml gets the URL of a tapped notification
     list(APPEND RESOURCES click/click.qrc)
 endif()
 

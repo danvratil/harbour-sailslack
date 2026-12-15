@@ -144,7 +144,7 @@ public slots:
 #endif
 #ifdef MER_EDITION_SAILFISH
     void defaultRouteChanged(NetworkService* defaultRoute);
-#else
+#elif !defined(UUITK_EDITION)
     void handleNotificationAction(uint id, const QString &action);
 #endif
 
@@ -214,7 +214,7 @@ private:
     QPointer<QNetworkAccessManager> networkAccessManager;
 #ifdef MER_EDITION_SAILFISH
     QPointer<NetworkManager> connManager;
-#else
+#elif !defined(UUITK_EDITION)
     // Desktop notification id of each channel
     QHash<QString, uint> notificationIds;
 #endif

@@ -51,6 +51,14 @@ ApplicationWindowPL {
             return
         }
 
+        if (client.initialized) {
+            openChannel(client, channelId)
+        } else {
+            app.pages.push(Qt.resolvedUrl("pages/Loader.qml"), {"slackClient": client, "channelId": channelId})
+        }
+    }
+
+    function openChannel(client, channelId) {
         if (app.pages.currentPage() !== rootPage) {
             app.pages.pop(rootPage)
             app.pages.completeAnimation()

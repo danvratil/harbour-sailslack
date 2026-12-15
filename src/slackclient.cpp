@@ -20,7 +20,11 @@
 #include <QDBusMessage>
 #include <QDBusReply>
 #endif
+#ifdef UUITK_EDITION
+#include <QCoreApplication>
+#endif
 
+#include "notificationlistener.h"
 #include "requestutils.h"
 #include "slackclient.h"
 
@@ -64,7 +68,7 @@ SlackClient::SlackClient(const QString &team, QObject *parent)
 #ifdef MER_EDITION_SAILFISH
     networkDefaultRoute = connManager->defaultRoute()->path();
     connect(connManager, SIGNAL(defaultRouteChanged(NetworkService*)), this, SLOT(defaultRouteChanged(NetworkService*)));
-#else
+#elif !defined(UUITK_EDITION)
     QDBusConnection::sessionBus().connect("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
                                           "org.freedesktop.Notifications", "ActionInvoked",
                                           this, SLOT(handleNotificationAction(uint, QString)));
@@ -109,6 +113,26 @@ void SlackClient::clearNotifications(QString channelId) {
 
       delete n;
   }
+}
+#elif defined(UUITK_EDITION)
+// A confined app may only use the Postal object of its own package
+static void callPostal(const QString& method, const QString& argument)
+{
+    const QString path = "/com/lomiri/Postal/" + QString(CLICK_NAME).replace(".", "_2e").replace("-", "_2d");
+
+    QDBusMessage message = QDBusMessage::createMethodCall("com.lomiri.Postal", path, "com.lomiri.Postal", method);
+    message << QString(CLICK_NAME "_harbour-sailslack") << argument;
+    QDBusReply<void> reply = QDBusConnection::sessionBus().call(message);
+    if (!reply.isValid()) {
+        qWarning() << "Postal" << method << "failed:" << reply.error().message();
+    }
+}
+
+void SlackClient::clearNotifications(QString channelId)
+{
+    if (!channelId.isEmpty()) {
+        callPostal("ClearPersistent", channelId);
+    }
 }
 #else
 void SlackClient::clearNotifications(QString channelId) {
@@ -1683,6 +1707,23 @@ void SlackClient::sendNotification(QString channelId, QString title, QString tex
     }
     notification.setRemoteAction(Notification::remoteAction("default", "", "harbour.sailslack", "/", "harbour.sailslack", "activate", arguments));
     notification.publish();
+#elif defined(UUITK_EDITION)
+    // push-helper passes it on unchanged; the push service drops it while the app has the focus
+    const QJsonObject card {
+        { "summary", title },
+        { "body", body },
+        { "popup", true },
+        { "persist", true },
+        { "icon", "file://" + QCoreApplication::applicationDirPath() + "/../share/icons/hicolor/256x256/apps/harbour-sailslack.png" },
+        { "actions", QJsonArray { NotificationListener::channelUrl(team, channelId) } },
+    };
+    const QJsonObject notification {
+        { "card", card },
+        { "tag", channelId },
+        { "sound", true },
+        { "vibrate", true },
+    };
+    callPostal("Post", toString(QJsonObject { { "notification", notification } }));
 #else
     QVariantMap hints;
     hints.insert("category", "im.received");

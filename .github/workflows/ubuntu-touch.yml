@@ -27,10 +27,34 @@ jobs:
         uses: tuxecure/clickable@v2
         with:
           image: clickable/ci-ut24.04-1.x-${{ matrix.arch }}
-          run: clickable build --skip-review --verbose
+          run: clickable build --verbose
 
       - name: Keep the click package
         uses: actions/upload-artifact@v4
         with:
           name: click-${{ matrix.arch }}
           path: build/*/app/*.click
+
+  tests:
+    name: Ubuntu Touch tests
+    runs-on: ubuntu-latest
+    container: clickable/ci-ut24.04-1.x-amd64
+
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb xauth dbus
+
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          # The tests never sign in to Slack
+          printf 'slack_client_id=dummy-id\nslack_client_secret=dummy-secret\n' > slack.conf
+          cmake -S . -B build -DFLAVOR=uuitk -DBUILD_TESTING=ON
+          cmake --build build --parallel
+
+      - name: Test
+        # The Lomiri components need OpenGL, so a virtual screen; the notification test needs a session bus
+        run: xvfb-run -a dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600

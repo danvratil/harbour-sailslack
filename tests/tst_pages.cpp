@@ -18,6 +18,8 @@ private slots:
     void teamList();
     void about();
     void channelList();
+    void pages_data();
+    void pages();
     void channelFromNotification();
     void noUnexpectedWarnings();
     void cleanupTestCase();
@@ -98,10 +100,44 @@ void TestPages::channelList()
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Test Team"), timeout);
 }
 
+void TestPages::pages_data()
+{
+    QTest::addColumn<QString>("url");
+    QTest::addColumn<QString>("properties");
+    QTest::addColumn<QString>("title");
+
+    const QString client = "slackClient: teamsModel.clientForTeam('T1')";
+    QTest::newRow("open chat") << "pages/ChatSelect.qml" << client << "Open chat";
+    QTest::newRow("join channel") << "pages/ChannelSelect.qml" << client << "Join channel";
+    QTest::newRow("upload image") << "pages/FileSend.qml" << client + ", channelId: 'C1'" << "Upload image";
+    QTest::newRow("leave channel") << "pages/GroupLeaveDialog.qml" << "name: 'secret'" << "Leave secret";
+    QTest::newRow("select picture") << "components/platform/ImagePickerPL.qml" << "fileModel: fileModel" << "Select picture";
+    QTest::newRow("sign in") << "components/app/LoginPage.qml" << "" << "Sign in with Slack";
+}
+
+// Opens the page and goes back; noUnexpectedWarnings() fails on its QML errors
+void TestPages::pages()
+{
+    QFETCH(QString, url);
+    QFETCH(QString, properties);
+    QFETCH(QString, title);
+
+    evaluate(QString("app.pages.push('qrc:/qml/%1', { %2 })").arg(url, properties));
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), title, timeout);
+    QTest::qWait(500);
+
+    evaluate("app.pages.pop()");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Test Team"), timeout);
+}
+
 // The path of a tap on a notification
 void TestPages::channelFromNotification()
 {
     evaluate("app.activateChannel('T1', 'C1')");
+    // The team is not loaded yet, so the loader page comes first; without network, report the end of the loading
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().channelId").toString(), QString("C1"), timeout);
+    evaluate("app.pages.currentPage().handleInitSuccess()");
+    QTRY_VERIFY_WITH_TIMEOUT(evaluate("app.pages.currentPage().threadId !== undefined").toBool(), timeout);
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().channelId").toString(), QString("C1"), timeout);
     // Let the page finish its transition and the requests fail
     QTest::qWait(2000);
@@ -126,6 +162,9 @@ void TestPages::noUnexpectedWarnings()
         QRegularExpression("Implicitly defined onFoo properties in Connections are deprecated"),
         // The offscreen platform can't raise the window in app.activate()
         QRegularExpression("This plugin does not support raise\\(\\)"),
+        // The test session has no push service and no content hub
+        QRegularExpression("Postal .* failed"),
+        QRegularExpression("The name com\\.lomiri\\.content\\.dbus\\.Service was not provided"),
         // Lomiri reports slow frames, which are normal under qemu or valgrind
         QRegularExpression("Last frame took \\d+ ms to render"),
     };

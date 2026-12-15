@@ -13,6 +13,8 @@ PageViewPL {
     property bool loading: false
     property string errorMessage: ""
     property string loadMessage: ""
+    // Open this channel when the team is loaded, for a notification that started the app
+    property string channelId: ""
 
     Item {
         anchors.fill: parent
@@ -108,7 +110,11 @@ PageViewPL {
     }
 
     function handleInitSuccess() {
-        app.pages.replace(Qt.resolvedUrl("ChannelList.qml"), { "slackClient": slackClient })
+        if (channelId) {
+            app.openChannel(slackClient, channelId)
+        } else {
+            app.pages.replace(Qt.resolvedUrl("ChannelList.qml"), { "slackClient": slackClient })
+        }
     }
 
     function handleInitFail() {

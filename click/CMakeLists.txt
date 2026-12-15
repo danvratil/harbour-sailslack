@@ -22,5 +22,14 @@ endif()
 
 configure_file(manifest.json.in ${CMAKE_CURRENT_BINARY_DIR}/manifest.json)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/manifest.json DESTINATION ${CMAKE_INSTALL_PREFIX})
-install(FILES harbour-sailslack.apparmor DESTINATION /)
-install(FILES ${DESKTOP_FILE_NAME} DESTINATION /)
+install(FILES
+    ${DESKTOP_FILE_NAME}
+    harbour-sailslack.apparmor
+    harbour-sailslack.url-dispatcher
+    push-helper.apparmor
+    push-helper.json
+    DESTINATION /)
+
+# The push service shows a notification only through a helper in the package
+add_executable(push-helper push-helper.cpp)
+install(TARGETS push-helper RUNTIME DESTINATION /)
