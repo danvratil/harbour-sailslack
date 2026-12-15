@@ -11,6 +11,7 @@ PagePL {
     property double sideMargin: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
     property string selectedImage: ""
     property bool uploading: false
+    property bool failed: false
 
     title: qsTr("Upload image")
 
@@ -68,8 +69,18 @@ PagePL {
                 visible: !page.uploading
                 onClicked: {
                     page.uploading = true
+                    page.failed = false
                     slackClient.postImage(channelId, page.selectedImage, titleInput.text, commentInput.text)
                 }
+            }
+
+            LabelPL {
+                x: page.sideMargin
+                width: parent.width - 2 * page.sideMargin
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: qsTr("The image was not uploaded")
+                visible: page.failed
             }
 
             ProgressBarPL {
@@ -98,7 +109,8 @@ PagePL {
     }
 
     function handleImagePostFail() {
-        console.log("post image fail")
+        page.uploading = false
+        page.failed = true
     }
 
     function handleImagePostSuccess() {

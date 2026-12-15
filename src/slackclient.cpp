@@ -1,17 +1,17 @@
-#include <QUrl>
-#include <QUrlQuery>
-#include <QDebug>
 #include <QDateTime>
+#include <QDebug>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonArray>
 #include <QJsonValue>
+#include <QRegularExpression>
+#include <QSharedPointer>
 #include <QSize>
 #include <QStringList>
-#include <QRegularExpression>
-#include <QFile>
-#include <QHttpMultiPart>
-#include <QSharedPointer>
+#include <QUrl>
+#include <QUrlQuery>
 #ifdef MER_EDITION_SAILFISH
 #include <nemonotifications-qt5/notification.h>
 #include <connman-qt5/networkmanager.h>
@@ -40,6 +40,8 @@ SlackClient::SlackClient(QObject *parent)
     : QObject(parent)
     , messageFormatter(storage)
 {}
+
+QString SlackClient::apiUrl = QStringLiteral("https://slack.com/api/");
 
 SlackClient::SlackClient(const QString &team, QObject *parent)
     : QObject(parent)
@@ -498,7 +500,7 @@ QNetworkReply* SlackClient::executeGet(QString method, QMap<QString, QString> pa
         query.addQueryItem(key, params.value(key));
     }
 
-    QUrl url("https://slack.com/api/" + method);
+    QUrl url(apiUrl + method);
     url.setQuery(query);
     QNetworkRequest request(url);
 
@@ -512,18 +514,14 @@ QNetworkReply* SlackClient::executeGet(QString method, QMap<QString, QString> pa
 }
 
 QNetworkReply* SlackClient::executePost(QString method, const QMap<QString, QString>& data) {
-    QUrlQuery query;
-
-    foreach (const QString key, data.keys()) {
-        query.addQueryItem(key, data.value(key));
+    QByteArray body;
+    for (auto it = data.constBegin(); it != data.constEnd(); ++it) {
+        if (!body.isEmpty())
+            body += '&';
+        body += it.key().toUtf8() + '=' + QUrl::toPercentEncoding(it.value());
     }
 
-    QUrl params;
-    params.setQuery(query);
-    QByteArray body = params.toEncoded(QUrl::EncodeUnicode | QUrl::EncodeReserved);
-    body.remove(0,1);
-
-    QUrl url("https://slack.com/api/" + method);
+    QUrl url(apiUrl + method);
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
     request.setHeader(QNetworkRequest::ContentLengthHeader, body.length());
@@ -535,37 +533,6 @@ QNetworkReply* SlackClient::executePost(QString method, const QMap<QString, QStr
 
     qDebug() << config->getTeamName() << ": POST" << url.toString() << body;
     return networkAccessManager->post(request, body);
-}
-
-QNetworkReply* SlackClient::executePostWithFile(QString method, const QMap<QString, QString>& formdata, QFile* file) {
-    QHttpMultiPart* dataParts = new QHttpMultiPart(QHttpMultiPart::FormDataType);
-
-    QHttpPart tokenPart;
-    tokenPart.setHeader(QNetworkRequest::ContentDispositionHeader, "from-data; name=\"token\"");
-    tokenPart.setBody(config->getAccessToken().toUtf8());
-    dataParts->append(tokenPart);
-
-    QHttpPart filePart;
-    filePart.setHeader(QNetworkRequest::ContentDispositionHeader, "from-data; name=\"file\"; filename=\"" + file->fileName() + "\"");
-    filePart.setBodyDevice(file);
-    dataParts->append(filePart);
-
-    foreach (const QString key, formdata.keys()) {
-        QHttpPart data;
-        data.setHeader(QNetworkRequest::ContentDispositionHeader, "form-data; name=\"" + key.toUtf8() + "\"");
-        data.setBody(formdata.value(key).toUtf8());
-        dataParts->append(data);
-    }
-
-    QUrl url("https://slack.com/api/" + method);
-    QNetworkRequest request(url);
-
-    qDebug() << config->getTeamName() << ": POST" << url << dataParts;
-
-    QNetworkReply* reply = networkAccessManager->post(request, dataParts);
-    connect(reply, SIGNAL(finished()), dataParts, SLOT(deleteLater()));
-
-    return reply;
 }
 
 void SlackClient::logout() {
@@ -1338,41 +1305,76 @@ void SlackClient::postMessage(QString channelId, QString threadId, QString conte
     });
 }
 
-void SlackClient::postImage(QString channelId, QString imagePath, QString title, QString comment) {
-    QMap<QString,QString> data;
-    data.insert("channels", channelId);
-
-    if (!title.isEmpty()) {
-        data.insert("title", title);
-    }
-
-    if (!comment.isEmpty()) {
-        data.insert("initial_comment", comment);
-    }
-
-    QFile* imageFile = new QFile(imagePath);
+// Slack takes a file in three steps: ask for an upload address, send the file there, share it in the channel
+void SlackClient::postImage(QString channelId, QString imagePath, QString title, QString comment)
+{
+    QFile* imageFile = new QFile(imagePath, this);
     if (!imageFile->open(QFile::ReadOnly)) {
         qWarning() << "image file not readable" << imagePath;
+        delete imageFile;
         emit postImageFail();
         return;
     }
 
-    qDebug() << config->getTeamName() << ": sending image" << imagePath;
-    QNetworkReply* reply = executePostWithFile("files.upload", data, imageFile);
+    QMap<QString, QString> params;
+    params.insert("filename", QFileInfo(imagePath).fileName());
+    params.insert("length", QString::number(imageFile->size()));
 
-    connect(reply, SIGNAL(finished()), imageFile, SLOT(deleteLater()));
-    connect(reply, &QNetworkReply::finished, [reply,this]() {
-        QJsonObject data = Request::getResult(reply);
-        qDebug() << config->getTeamName() << ": Post image result" << data;
-
-        if (Request::isError(data)) {
-            emit postImageFail();
-        }
-        else {
-            emit postImageSuccess();
-        }
-
+    QNetworkReply* reply = executePost("files.getUploadURLExternal", params);
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        const QJsonObject data = Request::getResult(reply);
         reply->deleteLater();
+        if (Request::isError(data)) {
+            qWarning() << "No upload address:" << reply->errorString() << data.value("error").toString();
+            imageFile->deleteLater();
+            emit postImageFail();
+            return;
+        }
+        uploadImage(QUrl(data.value("upload_url").toString()), imageFile, data.value("file_id").toString(), channelId, title, comment);
+    });
+}
+
+void SlackClient::uploadImage(const QUrl& url, QFile* imageFile, const QString& fileId, const QString& channelId, const QString& title, const QString& comment)
+{
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/octet-stream");
+    QNetworkReply* reply = networkAccessManager->post(request, imageFile);
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        reply->deleteLater();
+        imageFile->deleteLater();
+        if (!Request::isOk(reply)) {
+            qWarning() << "Image upload failed:" << reply->errorString();
+            emit postImageFail();
+            return;
+        }
+        shareImage(fileId, channelId, title, comment);
+    });
+}
+
+void SlackClient::shareImage(const QString& fileId, const QString& channelId, const QString& title, const QString& comment)
+{
+    QJsonObject file { { "id", fileId } };
+    if (!title.isEmpty()) {
+        file.insert("title", title);
+    }
+
+    QMap<QString, QString> params;
+    params.insert("files", QString::fromUtf8(QJsonDocument(QJsonArray { file }).toJson(QJsonDocument::Compact)));
+    params.insert("channel_id", channelId);
+    if (!comment.isEmpty()) {
+        params.insert("initial_comment", comment);
+    }
+
+    QNetworkReply* reply = executePost("files.completeUploadExternal", params);
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        const QJsonObject data = Request::getResult(reply);
+        reply->deleteLater();
+        if (Request::isError(data)) {
+            qWarning() << "Image not shared:" << reply->errorString() << data.value("error").toString();
+            emit postImageFail();
+            return;
+        }
+        emit postImageSuccess();
     });
 }
 

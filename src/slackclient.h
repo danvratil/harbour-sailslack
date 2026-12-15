@@ -35,6 +35,9 @@ class SlackClient : public QObject
     Q_PROPERTY(int unreadCount READ getUnreadCount NOTIFY unreadCountChanged)
 
 public:
+    // The tests put a local server here
+    static QString apiUrl;
+
     enum ConnectionStatus {
         Disconnected,
         Connecting,
@@ -166,7 +169,8 @@ private:
     void scheduleReconnect();
 
     QNetworkReply* executePost(QString method, const QMap<QString, QString> &data);
-    QNetworkReply *executePostWithFile(QString method, const QMap<QString, QString>&, QFile *file);
+    void uploadImage(const QUrl& url, QFile* imageFile, const QString& fileId, const QString& channelId, const QString& title, const QString& comment);
+    void shareImage(const QString& fileId, const QString& channelId, const QString& title, const QString& comment);
 
     QNetworkReply* executeGet(QString method, QMap<QString,QString> params = QMap<QString,QString>());
 
