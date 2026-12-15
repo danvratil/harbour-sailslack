@@ -83,6 +83,11 @@ Column {
                     source: model.url
                     sourceSize.width: width
                     sourceSize.height: height
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: app.pages.push(Qt.resolvedUrl("Image.qml"), {"model": {"url": model.fullUrl}})
+                    }
                 }
             }
 

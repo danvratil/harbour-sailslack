@@ -1657,6 +1657,7 @@ QVariantList SlackClient::getAttachmentImages(QJsonObject attachment) {
 
         QVariantMap image;
         image.insert("url", attachment.value("image_url"));
+        image.insert("fullUrl", attachment.value("image_url"));
         image.insert("size", size);
 
         images.append(image);
@@ -1667,6 +1668,7 @@ QVariantList SlackClient::getAttachmentImages(QJsonObject attachment) {
 
         QVariantMap image;
         image.insert("url", attachment.value("thumb_url"));
+        image.insert("fullUrl", attachment.value("thumb_url"));
         image.insert("size", size);
 
         images.append(image);
@@ -1687,6 +1689,7 @@ QVariantList SlackClient::getAttachmentImages(QJsonObject attachment) {
 
         QVariantMap image;
         image.insert("url", file.value("thumbUrl"));
+        image.insert("fullUrl", file.value("url"));
         image.insert("size", file.value("thumbSize"));
         image.insert("title", file.value("title"));
         images.append(image);

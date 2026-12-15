@@ -2,14 +2,19 @@
 
 #include <QDir>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QNetworkProxy>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlExpression>
+#include <QQuickItem>
+#include <QQuickWindow>
 #include <QRegularExpression>
 #include <QSettings>
 
 #include "qmlsetup.h"
+#include "slackclient.h"
 
 // Opens the pages of the app with a fake team, without network, and fails on unexpected warnings
 class TestPages : public QObject {
@@ -25,6 +30,7 @@ private slots:
     void pages();
     void pictures();
     void channelFromNotification();
+    void forwardedPicture();
     void noUnexpectedWarnings();
     void cleanupTestCase();
 
@@ -178,6 +184,48 @@ void TestPages::channelFromNotification()
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().channelId").toString(), QString("C1"), timeout);
     // Let the page finish its transition and the requests fail
     QTest::qWait(2000);
+}
+
+// A tap on the picture of a forwarded message opens it in full size, not the thumbnail
+void TestPages::forwardedPicture()
+{
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString thumbnail = QUrl::fromLocalFile(folder + "/sailslack-thumbnail.png").toString();
+    const QString picture = QUrl::fromLocalFile(folder + "/sailslack-picture.png").toString();
+    QImage image(200, 200, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    QVERIFY(image.save(QUrl(thumbnail).toLocalFile()));
+    QVERIFY(image.save(QUrl(picture).toLocalFile()));
+
+    const QJsonObject file { { "filetype", "png" }, { "title", "Picture" }, { "url_private", picture }, { "thumb_360", thumbnail },
+        { "thumb_360_w", 200 }, { "thumb_360_h", 200 } };
+    const QJsonObject attachment { { "is_share", true }, { "files", QJsonArray { file } } };
+    SlackClient* client = new SlackClient("T1", engine);
+    QSignalSpy messages(client, SIGNAL(messageReceived(QVariantMap, bool)));
+    client->handleStreamMessage(QJsonObject { { "type", "message" }, { "channel", "C1" }, { "ts", "1.2" },
+        { "user", "U1" }, { "attachments", QJsonArray { attachment } } });
+    QCOMPARE(messages.size(), 1);
+
+    // As in the message list: the attachment comes from a list model
+    engine->rootContext()->setContextProperty("testMessage", messages.at(0).at(0).toMap());
+    evaluate("(function() {"
+             "var list = Qt.createQmlObject('import QtQuick 2.0; ListModel {}', app);"
+             "list.append({ attachments: testMessage.attachments });"
+             "var component = Qt.createComponent('qrc:/qml/pages/Attachment.qml');"
+             "component.createObject(app.contentItem,"
+             "    { z: 1000, width: 300, objectName: 'testAttachment', attachment: list.get(0).attachments.get(0) });"
+             "})()");
+    QQuickWindow* window = qobject_cast<QQuickWindow*>(root);
+    QVERIFY(window);
+    QQuickItem* item = root->findChild<QQuickItem*>("testAttachment");
+    QVERIFY(item);
+    QTRY_VERIFY_WITH_TIMEOUT(item->height() >= 200, timeout);
+
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, item->mapToScene(QPointF(100, 120)).toPoint());
+    QTRY_VERIFY_WITH_TIMEOUT(evaluate("app.pages.currentPage().model !== undefined").toBool(), timeout);
+    QCOMPARE(evaluate("app.pages.currentPage().model.url").toString(), picture);
+    delete item;
+    QTest::qWait(1000);
 }
 
 void TestPages::noUnexpectedWarnings()
