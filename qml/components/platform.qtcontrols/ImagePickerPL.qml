@@ -9,12 +9,17 @@ DialogPL {
     // A list with the roles "name" and "path"; setting its searchPath reloads it
     property var fileModel
     property string selectedPath: ""
+    property alias view: view
 
     canAccept: selectedPath.length > 0
     title: qsTr("Select picture")
 
     GridView {
         id: view
+        // The page gives its content no height; show one screen of pictures, which the grid scrolls
+        width: page.width
+        height: page.contentItem.height
+        clip: true
         cellWidth: Math.floor(page.width / Math.max(1, Math.round(page.width / 200)))
         cellHeight: cellWidth
         model: page.fileModel

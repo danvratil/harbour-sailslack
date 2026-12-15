@@ -1,5 +1,7 @@
 #include <QtTest>
 
+#include <QDir>
+#include <QImage>
 #include <QNetworkProxy>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -20,6 +22,7 @@ private slots:
     void channelList();
     void pages_data();
     void pages();
+    void pictures();
     void channelFromNotification();
     void noUnexpectedWarnings();
     void cleanupTestCase();
@@ -125,6 +128,29 @@ void TestPages::pages()
     evaluate(QString("app.pages.push('qrc:/qml/%1', { %2 })").arg(url, properties));
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), title, timeout);
     QTest::qWait(500);
+
+    evaluate("app.pages.pop()");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Test Team"), timeout);
+}
+
+// The image picker shows the pictures of the user, also those in a subfolder such as that of the camera
+void TestPages::pictures()
+{
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/camera";
+    QVERIFY(QDir().mkpath(folder));
+    QImage image(40, 30, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    QVERIFY(image.save(folder + "/photo.png"));
+
+    evaluate("app.pages.push('qrc:/qml/components/platform/ImagePickerPL.qml', { fileModel: fileModel })");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Select picture"), timeout);
+    if (evaluate("app.pages.currentPage().view === undefined").toBool()) {
+        evaluate("app.pages.pop()");
+        QSKIP("This platform picks the image in another app");
+    }
+    QCOMPARE(evaluate("app.pages.currentPage().view.count").toInt(), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(evaluate("app.pages.currentPage().view.width > 100").toBool(), timeout);
+    QTRY_VERIFY_WITH_TIMEOUT(evaluate("app.pages.currentPage().view.height > 100").toBool(), timeout);
 
     evaluate("app.pages.pop()");
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Test Team"), timeout);
