@@ -1,50 +1,46 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-DockedPanel {
+DockedPanelPL {
     id: connectionPanel
 
     property Client slackClient
 
-    width: parent.width
-    height: content.height + Theme.paddingLarge
-
-    dock: Dock.Bottom
+    height: content.height + styler.themePaddingLarge
 
     visible: slackClient.connectionStatus !== Client.Connected || !slackClient.networkAccessible
 
     Column {
         id: content
-        width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
+        width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
         anchors.centerIn: parent
-        spacing: Theme.paddingMedium
+        spacing: styler.themePaddingMedium
 
         Row {
             id: reconnectingMessage
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Theme.paddingMedium
+            spacing: styler.themePaddingMedium
 
-            BusyIndicator {
+            BusyIndicatorSmallPL {
                 running: reconnectingMessage.visible
                 anchors.verticalCenter: parent.verticalCenter
-                size: BusyIndicatorSize.ExtraSmall
             }
 
-            Label {
+            LabelPL {
                 visible: slackClient.connectionStatus === Client.Connecting
                 text: qsTr("Reconnecting")
             }
         }
 
-        Label {
+        LabelPL {
             id: disconnectedMessage
             visible: slackClient.connectionStatus === Client.Disconnected || !slackClient.networkAccessible
             anchors.horizontalCenter: parent.horizontalCenter
             text: slackClient.networkAccessible ? qsTr("Disconnected") : qsTr("No network connection")
         }
 
-        Button {
+        ButtonPL {
             id: reconnectButton
             visible: slackClient.connectionStatus === Client.Disconnected && slackClient.networkAccessible
             anchors.horizontalCenter: parent.horizontalCenter

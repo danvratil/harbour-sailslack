@@ -2,11 +2,7 @@ name: Github CI build
 
 on:
   push:
-    tags:
-      - '*'
   pull_request:
-    branches:
-      - master
 
 env:
   RELEASE: 4.3.0.12
@@ -16,17 +12,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
 
     - name: Prepare
       env:
         SLACK_CLIENT_ID: ${{ secrets.SLACK_CLIENT_ID }}
         SLACK_CLIENT_SECRET: ${{ secrets.SLACK_CLIENT_SECRET }}
       run: |
-        git submodule init
-        git submodule update
-        echo slack_client_id=${SLACK_CLIENT_ID} > .qmake.conf
-        echo slack_client_secret=${SLACK_CLIENT_SECRET} >> .qmake.conf
+        # Without the secrets (a fork, a pull request from a fork), build with dummy values
+        echo slack_client_id=${SLACK_CLIENT_ID:-dummy-id} > slack.conf
+        echo slack_client_secret=${SLACK_CLIENT_SECRET:-dummy-secret} >> slack.conf
         mkdir output
 
     - name: Build armv7hl

@@ -1,85 +1,91 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-Page {
+PagePL {
     id: page
 
     property Client slackClient
 
     property variant channelId
-    property double padding: Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 2 : 1)
+    property double sideMargin: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
     property string selectedImage: ""
     property bool uploading: false
+    property bool failed: false
 
-    SilicaFlickable {
-        anchors.fill: parent
-        contentWidth: column.width
-        contentHeight: column.height
+    title: qsTr("Upload image")
+
+    Item {
+        width: page.width
+        height: column.height
 
         Column {
             id: column
             width: page.width
-            spacing: Theme.paddingMedium
-
-            PageHeader {
-                title: qsTr("Upload image")
-            }
+            spacing: styler.themePaddingMedium
 
             Image {
                 id: image
-                x: page.padding
-                width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
+                x: page.sideMargin
+                width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
+                // A high picture leaves room for the fields and the Send button
+                height: Math.min(width * sourceSize.height / Math.max(1, sourceSize.width), page.height / 2)
                 fillMode: Image.PreserveAspectFit
-                source: page.selectedImage
+                source: page.selectedImage ? "file://" + page.selectedImage : ""
                 visible: page.selectedImage.length > 0
             }
 
-            Button {
+            ButtonPL {
                 text: qsTr("Select image")
                 visible: !image.visible
                 anchors.horizontalCenter: parent.horizontalCenter
                 onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("../dialogs/ImagePicker.qml"))
+                    var dialog = app.pages.push(Qt.resolvedUrl("../components/platform/ImagePickerPL.qml"), {"fileModel": fileModel})
                     dialog.accepted.connect(function() {
                         page.selectedImage = dialog.selectedPath
                     })
                 }
             }
 
-            TextField {
+            TextFieldPL {
                 id: titleInput
-                x: page.padding
-                width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
+                x: page.sideMargin
+                width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
                 label: "Title (optional)"
                 placeholderText: label
-                EnterKey.enabled: text.length > 0
-                EnterKey.iconSource: "image://theme/icon-m-enter-next"
-                EnterKey.onClicked: commentInput.focus = true
             }
 
-            TextField {
+            TextFieldPL {
                 id: commentInput
-                x: page.padding
-                width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
+                x: page.sideMargin
+                width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
                 label: "Comment (optional)"
                 placeholderText: label
-                EnterKey.iconSource: "image://theme/icon-m-enter-close"
-                EnterKey.onClicked: focus = false
+                onEnter: Qt.inputMethod.hide()
             }
 
-            Button {
+            ButtonPL {
                 text: qsTr("Send")
                 anchors.horizontalCenter: parent.horizontalCenter
                 enabled: image.visible
                 visible: !page.uploading
                 onClicked: {
                     page.uploading = true
+                    page.failed = false
                     slackClient.postImage(channelId, page.selectedImage, titleInput.text, commentInput.text)
                 }
             }
 
-            ProgressBar {
+            LabelPL {
+                x: page.sideMargin
+                width: parent.width - 2 * page.sideMargin
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: qsTr("The image was not uploaded")
+                visible: page.failed
+            }
+
+            ProgressBarPL {
                 width: parent.width
                 label: qsTr("Uploading")
                 indeterminate: true
@@ -87,7 +93,7 @@ Page {
             }
 
             Spacer {
-                height: Theme.paddingLarge
+                height: styler.themePaddingLarge
             }
         }
     }
@@ -105,11 +111,12 @@ Page {
     }
 
     function handleImagePostFail() {
-        console.log("post image fail")
+        page.uploading = false
+        page.failed = true
     }
 
     function handleImagePostSuccess() {
         console.log("post image success")
-        pageStack.pop()
+        app.pages.pop()
     }
 }

@@ -1,0 +1,5 @@
+# Leaks in system libraries that the tests can't fix
+leak:libfontconfig.so
+# The network information plugin of Qt, which SlackClient loads, and the GIO network monitor behind it
+leak:libqglib.so
+leak:libgio-2.0.so

@@ -1,11 +1,11 @@
 import QtQuick 2.0
+import "../components/platform"
 
-import Sailfish.Silica 1.0
 
-Label {
+LabelPL {
     property string value: ""
 
     wrapMode: Text.Wrap
     textFormat: Text.RichText
-    text: value.length > 0 ? "<style>a:link { color: " + Theme.highlightColor + "; }</style>" + value : ""
+    text: value.length > 0 ? "<style>a:link { color: " + styler.themeHighlightColor + "; }</style>" + value : ""
 }

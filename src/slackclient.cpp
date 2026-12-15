@@ -1,30 +1,59 @@
-#include <QUrl>
-#include <QUrlQuery>
-#include <QDebug>
 #include <QDateTime>
+#include <QDebug>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonArray>
 #include <QJsonValue>
+#include <QRegularExpression>
+#include <QSharedPointer>
 #include <QSize>
 #include <QStringList>
-#include <QRegularExpression>
-#include <QFile>
-#include <QHttpMultiPart>
-#include <QtNetwork/QNetworkConfigurationManager>
+#include <QUrl>
+#include <QUrlQuery>
+#ifdef MER_EDITION_SAILFISH
 #include <nemonotifications-qt5/notification.h>
 #include <connman-qt5/networkmanager.h>
+#else
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusReply>
+#endif
+#ifdef UUITK_EDITION
+#include <QCoreApplication>
+#endif
 
-#include "asyncfuture.h"
+#include "notificationlistener.h"
 #include "requestutils.h"
 #include "slackclient.h"
 
 #include <algorithm>
 
+#ifdef UUITK_EDITION
+static const QString connectivityService = QStringLiteral("com.lomiri.connectivity1");
+static const QString connectivityPath = QStringLiteral("/com/lomiri/connectivity1/NetworkingStatus");
+static const QString connectivityInterface = QStringLiteral("com.lomiri.connectivity1.NetworkingStatus");
+#endif
+
+#if !defined(MER_EDITION_SAILFISH) && !defined(UUITK_EDITION)
+static const QString portalService = QStringLiteral("org.freedesktop.portal.Desktop");
+static const QString portalPath = QStringLiteral("/org/freedesktop/portal/desktop");
+static const QString portalInterface = QStringLiteral("org.freedesktop.portal.Notification");
+
+// In a Flatpak, notifications go through the portal. Outside of it the portal may not know the app
+static bool isFlatpak()
+{
+    return qEnvironmentVariableIsSet("FLATPAK_ID");
+}
+#endif
+
 SlackClient::SlackClient(QObject *parent)
     : QObject(parent)
     , messageFormatter(storage)
 {}
+
+QString SlackClient::apiUrl = QStringLiteral("https://slack.com/api/");
 
 SlackClient::SlackClient(const QString &team, QObject *parent)
     : QObject(parent)
@@ -32,7 +61,9 @@ SlackClient::SlackClient(const QString &team, QObject *parent)
     , appActive(true)
     , activeWindow("init")
     , networkAccessManager(new QNetworkAccessManager(this))
+#ifdef MER_EDITION_SAILFISH
     , connManager(new NetworkManager(this))
+#endif
     , config(new SlackClientConfig(team, this))
     , stream(new SlackStream(this))
     , reconnectTimer(new QTimer(this))
@@ -41,11 +72,44 @@ SlackClient::SlackClient(const QString &team, QObject *parent)
 {
     qDebug() << "Creating SlackClient for" << config->getTeamName();
 
-    networkAccessible = networkAccessManager->networkAccessible();
-    networkDefaultRoute = connManager->defaultRoute()->path();
-
+#if defined(UUITK_EDITION)
+    // Qt asks NetworkManager, which a confined app can't reach. Without an answer, assume the network is there
+    networkAccessible = true;
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    bus.connect(connectivityService, connectivityPath, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+        this, SLOT(handleConnectivityChanged(QString, QVariantMap)));
+    QDBusMessage message = QDBusMessage::createMethodCall(connectivityService, connectivityPath,
+        "org.freedesktop.DBus.Properties", "Get");
+    message << connectivityInterface << "Status";
+    QDBusReply<QVariant> status = bus.call(message);
+    if (status.isValid()) {
+        networkAccessible = status.value().toString() == "online";
+    } else {
+        qWarning() << "Connectivity status failed:" << status.error().message();
+    }
+#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    networkAccessible = networkAccessManager->networkAccessible() == QNetworkAccessManager::Accessible;
     connect(networkAccessManager, SIGNAL(networkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)), this, SLOT(handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)));
+#else
+    // Without a reachability backend, assume the network is there
+    networkAccessible = true;
+    if (QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability)) {
+        QNetworkInformation *info = QNetworkInformation::instance();
+        handleReachabilityChanged(info->reachability());
+        connect(info, &QNetworkInformation::reachabilityChanged, this, &SlackClient::handleReachabilityChanged);
+    }
+#endif
+
+#ifdef MER_EDITION_SAILFISH
+    networkDefaultRoute = connManager->defaultRoute()->path();
     connect(connManager, SIGNAL(defaultRouteChanged(NetworkService*)), this, SLOT(defaultRouteChanged(NetworkService*)));
+#elif !defined(UUITK_EDITION)
+    QDBusConnection::sessionBus().connect("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                          "org.freedesktop.Notifications", "ActionInvoked",
+                                          this, SLOT(handleNotificationAction(uint, QString)));
+    QDBusConnection::sessionBus().connect(portalService, portalPath, portalInterface, "ActionInvoked",
+        this, SLOT(handlePortalAction(QString, QString, QVariantList)));
+#endif
     connect(reconnectTimer, SIGNAL(timeout()), this, SLOT(reconnect()));
 
     connect(stream, SIGNAL(connected()), this, SLOT(handleStreamStart()));
@@ -76,6 +140,7 @@ void SlackClient::setActiveWindow(QString windowId) {
     clearNotifications(activeWindow);
 }
 
+#ifdef MER_EDITION_SAILFISH
 void SlackClient::clearNotifications(QString channelId) {
   foreach (QObject* object, Notification::notifications()) {
       Notification* n = qobject_cast<Notification*>(object);
@@ -86,18 +151,102 @@ void SlackClient::clearNotifications(QString channelId) {
       delete n;
   }
 }
+#elif defined(UUITK_EDITION)
+// A confined app may only use the Postal object of its own package
+static void callPostal(const QString& method, const QString& argument)
+{
+    const QString path = "/com/lomiri/Postal/" + QString(CLICK_NAME).replace(".", "_2e").replace("-", "_2d");
 
-void SlackClient::handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible) {
-    qDebug() << "Network accessible changed" << accessible;
-    networkAccessible = accessible;
-
-    if (networkAccessible == QNetworkAccessManager::Accessible) {
-        Q_EMIT networkAccessibleChanged(true);
-    } else {
-        Q_EMIT networkAccessibleChanged(false);
+    QDBusMessage message = QDBusMessage::createMethodCall("com.lomiri.Postal", path, "com.lomiri.Postal", method);
+    message << QString(CLICK_NAME "_harbour-sailslack") << argument;
+    QDBusReply<void> reply = QDBusConnection::sessionBus().call(message);
+    if (!reply.isValid()) {
+        qWarning() << "Postal" << method << "failed:" << reply.error().message();
     }
 }
 
+void SlackClient::clearNotifications(QString channelId)
+{
+    if (!channelId.isEmpty()) {
+        callPostal("ClearPersistent", channelId);
+    }
+}
+#else
+void SlackClient::clearNotifications(QString channelId) {
+    if (isFlatpak()) {
+        QDBusMessage message = QDBusMessage::createMethodCall(portalService, portalPath, portalInterface, "RemoveNotification");
+        message << QString(team + "/" + channelId);
+        QDBusConnection::sessionBus().send(message);
+        return;
+    }
+
+    if (!notificationIds.contains(channelId)) {
+        return;
+    }
+
+    QDBusMessage message = QDBusMessage::createMethodCall("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                                          "org.freedesktop.Notifications", "CloseNotification");
+    message << notificationIds.take(channelId);
+    QDBusConnection::sessionBus().send(message);
+}
+
+void SlackClient::handleNotificationAction(uint id, const QString &action) {
+    QString channelId = notificationIds.key(id);
+    if (channelId.isEmpty() || action != "default") {
+        return;
+    }
+    activateChannel(channelId);
+}
+
+void SlackClient::handlePortalAction(const QString& id, const QString& action, const QVariantList& parameter)
+{
+    Q_UNUSED(parameter);
+    // Each team has its own client, and all of them get the signal
+    const QString prefix = team + "/";
+    if (action == "default" && id.startsWith(prefix)) {
+        activateChannel(id.mid(prefix.size()));
+    }
+}
+
+void SlackClient::activateChannel(const QString& channelId)
+{
+    // The same call as the remote action of a Sailfish OS notification
+    QDBusMessage message = QDBusMessage::createMethodCall(ACTIVATE_SERVICE, "/", "harbour.sailslack", "activate");
+    message << team << channelId;
+    QDBusConnection::sessionBus().send(message);
+}
+#endif
+
+#if defined(UUITK_EDITION)
+void SlackClient::handleConnectivityChanged(const QString& interface, const QVariantMap& changed)
+{
+    if (interface != connectivityInterface || !changed.contains("Status")) {
+        return;
+    }
+    const QString status = changed.value("Status").toString();
+    qDebug() << "Connectivity changed" << status;
+    networkAccessible = status == "online";
+
+    Q_EMIT networkAccessibleChanged(networkAccessible);
+}
+#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+void SlackClient::handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible) {
+    qDebug() << "Network accessible changed" << accessible;
+    networkAccessible = accessible == QNetworkAccessManager::Accessible;
+
+    Q_EMIT networkAccessibleChanged(networkAccessible);
+}
+#else
+void SlackClient::handleReachabilityChanged(QNetworkInformation::Reachability reachability) {
+    qDebug() << "Network reachability changed" << reachability;
+    networkAccessible = reachability == QNetworkInformation::Reachability::Online
+                        || reachability == QNetworkInformation::Reachability::Unknown;
+
+    Q_EMIT networkAccessibleChanged(networkAccessible);
+}
+#endif
+
+#ifdef MER_EDITION_SAILFISH
 void SlackClient::defaultRouteChanged(NetworkService* defaultRoute) {
     qDebug() << "Name: " << defaultRoute->name()
              << "Valid:" << defaultRoute->isValid()
@@ -119,6 +268,7 @@ void SlackClient::defaultRouteChanged(NetworkService* defaultRoute) {
     }
     networkDefaultRoute = defaultRoute->path();
 }
+#endif
 
 void SlackClient::setConnectionStatus(ConnectionStatus status) {
     if (connectionStatus != status) {
@@ -381,78 +531,43 @@ void SlackClient::parseNotification(QJsonObject message) {
 QNetworkReply* SlackClient::executeGet(QString method, QMap<QString, QString> params) {
     QUrlQuery query;
 
-    QString token = config->getAccessToken();
-    if (!token.isEmpty()) {
-        query.addQueryItem("token", token);
-    }
-
     foreach (const QString key, params.keys()) {
         query.addQueryItem(key, params.value(key));
     }
 
-    QUrl url("https://slack.com/api/" + method);
+    QUrl url(apiUrl + method);
     url.setQuery(query);
     QNetworkRequest request(url);
+
+    QString token = config->getAccessToken();
+    if (!token.isEmpty()) {
+        request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    }
 
     qDebug() << config->getTeamName() << ": GET" << url.toString();
     return networkAccessManager->get(request);
 }
 
 QNetworkReply* SlackClient::executePost(QString method, const QMap<QString, QString>& data) {
-    QUrlQuery query;
-
-    QString token = config->getAccessToken();
-    if (!token.isEmpty()) {
-        query.addQueryItem("token", token);
+    QByteArray body;
+    for (auto it = data.constBegin(); it != data.constEnd(); ++it) {
+        if (!body.isEmpty())
+            body += '&';
+        body += it.key().toUtf8() + '=' + QUrl::toPercentEncoding(it.value());
     }
 
-    foreach (const QString key, data.keys()) {
-        query.addQueryItem(key, data.value(key));
-    }
-
-    QUrl params;
-    params.setQuery(query);
-    QByteArray body = params.toEncoded(QUrl::EncodeUnicode | QUrl::EncodeReserved);
-    body.remove(0,1);
-
-    QUrl url("https://slack.com/api/" + method);
+    QUrl url(apiUrl + method);
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
     request.setHeader(QNetworkRequest::ContentLengthHeader, body.length());
 
-    qDebug() << config->getTeamName() << ": POST" << url.toString() << body;
-    return networkAccessManager->post(request, body);
-}
-
-QNetworkReply* SlackClient::executePostWithFile(QString method, const QMap<QString, QString>& formdata, QFile* file) {
-    QHttpMultiPart* dataParts = new QHttpMultiPart(QHttpMultiPart::FormDataType);
-
-    QHttpPart tokenPart;
-    tokenPart.setHeader(QNetworkRequest::ContentDispositionHeader, "from-data; name=\"token\"");
-    tokenPart.setBody(config->getAccessToken().toUtf8());
-    dataParts->append(tokenPart);
-
-    QHttpPart filePart;
-    filePart.setHeader(QNetworkRequest::ContentDispositionHeader, "from-data; name=\"file\"; filename=\"" + file->fileName() + "\"");
-    filePart.setBodyDevice(file);
-    dataParts->append(filePart);
-
-    foreach (const QString key, formdata.keys()) {
-        QHttpPart data;
-        data.setHeader(QNetworkRequest::ContentDispositionHeader, "form-data; name=\"" + key.toUtf8() + "\"");
-        data.setBody(formdata.value(key).toUtf8());
-        dataParts->append(data);
+    QString token = config->getAccessToken();
+    if (!token.isEmpty()) {
+        request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
     }
 
-    QUrl url("https://slack.com/api/" + method);
-    QNetworkRequest request(url);
-
-    qDebug() << config->getTeamName() << ": POST" << url << dataParts;
-
-    QNetworkReply* reply = networkAccessManager->post(request, dataParts);
-    connect(reply, SIGNAL(finished()), dataParts, SLOT(deleteLater()));
-
-    return reply;
+    qDebug() << config->getTeamName() << ": POST" << url.toString() << body;
+    return networkAccessManager->post(request, body);
 }
 
 void SlackClient::logout() {
@@ -462,7 +577,7 @@ void SlackClient::logout() {
 }
 
 void SlackClient::testLogin() {
-    if (networkAccessible != QNetworkAccessManager::Accessible) {
+    if (!networkAccessible) {
         qDebug() << config->getTeamName() << ": Login failed no network" << networkAccessible;
         emit testConnectionFail();
         return;
@@ -482,7 +597,16 @@ void SlackClient::handleTestLoginReply() {
     QNetworkReply *reply = qobject_cast<QNetworkReply*>(sender());
     QJsonObject data = Request::getResult(reply);
 
+    // No answer from Slack says nothing about the token, so keep it
+    if (data.isEmpty()) {
+        qDebug() << config->getTeamName() << ": Login test failed" << reply->errorString();
+        reply->deleteLater();
+        emit testConnectionFail();
+        return;
+    }
+
     if (Request::isError(data)) {
+        qDebug() << config->getTeamName() << ": Login failed" << data.value("error").toString();
         config->clear();
         reply->deleteLater();
         emit testLoginFail();
@@ -575,7 +699,7 @@ void SlackClient::updateImUnreadCount(QString channelId, QString lastRead) {
         QVariantList messages = storage.channelMessages(channelId);
         // Check timestamps from end
         for (int i = messages.size()-1; i >= 0; i--) {
-            if (messages[i].toMap().value("timestamp") <= lastRead) {
+            if (messages[i].toMap().value("timestamp").toString() <= lastRead) {
                 fetchCount = false;
                 QVariantMap channel = storage.channel(channelId);
                 channel.insert("unreadCount", messages.size() - 1 - i);
@@ -635,7 +759,7 @@ void SlackClient::updateChannelUnreadCount(QString channelId, QString lastRead) 
       if (!messages.isEmpty()) {
           QVariantMap msg = messages.at(0).toMap();
           if (msg.contains("timestamp")) {
-              const bool hasUnread = msg["timestamp"] > lastRead;
+              const bool hasUnread = msg["timestamp"].toString() > lastRead;
               auto channel = storage.channel(channelId);
               channel.insert("unreadCount", (hasUnread ? 1 : 0));
               storage.saveChannel(channel);
@@ -658,7 +782,7 @@ QVariantMap SlackClient::parseChannel(QJsonObject channel) {
     data.insert("presence", QVariant("none"));
     data.insert("isOpen", channel.value("is_member").toVariant());
     data.insert("lastRead", lastRead);
-    data.insert("userId", QVariant());
+    data.insert("userId", QString());
     data.insert("is_starred", channel.value("is_starred").toBool());
     data.insert("is_private", channel.value("is_private").toBool());
 
@@ -862,8 +986,19 @@ void SlackClient::loadConversations(QString cursor) {
       qDebug() << config->getTeamName() << ": Conversation load failed";
     }
     else {
-      auto combinator = AsyncFuture::combine();
       QString nextCursor = Request::nextCursor(data);
+
+      // When all channel infos are loaded, load the next page or start
+      auto loadNext = [nextCursor,this]() {
+          if (nextCursor.isEmpty()) {
+              updateUnreadCount();
+              start();
+          }
+          else {
+              loadConversations(nextCursor);
+          }
+      };
+      QSharedPointer<int> pendingReplies(new int(0));
 
       foreach (const QJsonValue &value, data.value("channels").toArray()) {
         QJsonObject channel = value.toObject();
@@ -886,8 +1021,8 @@ void SlackClient::loadConversations(QString cursor) {
         QNetworkReply* infoReply = executeGet(infoMethod, params);
         infoReply->setProperty("channelId", channelId);
 
-        combinator << AsyncFuture::observe(infoReply, &QNetworkReply::finished).future();
-        connect(infoReply, &QNetworkReply::finished, [infoReply,infoMethod,this]() {
+        (*pendingReplies)++;
+        connect(infoReply, &QNetworkReply::finished, [infoReply,infoMethod,pendingReplies,loadNext,this]() {
             QJsonObject infoData = Request::getResult(infoReply).value("channel").toObject();
 
             QString channelId = infoReply->property("channelId").toString();
@@ -914,18 +1049,17 @@ void SlackClient::loadConversations(QString cursor) {
                 storage.saveChannel(channel);
             }
             infoReply->deleteLater();
+
+            (*pendingReplies)--;
+            if (*pendingReplies == 0) {
+                loadNext();
+            }
         });
       }
 
-      AsyncFuture::observe(combinator.future()).subscribe([nextCursor,this]() {
-          if (nextCursor.isEmpty()) {
-              updateUnreadCount();
-              start();
-          }
-          else {
-              loadConversations(nextCursor);
-          }
-      });
+      if (*pendingReplies == 0) {
+          loadNext();
+      }
     }
 
     reply->deleteLater();
@@ -1139,11 +1273,10 @@ bool SlackClient::createThread(QString channelId, QString threadId) {
         if (message.value("timestamp") == threadId) {
             if (message.value("thread_ts") != threadId) {
                 message.insert("thread_ts", threadId);
-                message.insert("transient", true);
             }
             storage.createOrUpdateThread(threadId, message);
+            return true;
         }
-        return true;
     }
     return false;
 }
@@ -1199,48 +1332,83 @@ void SlackClient::postMessage(QString channelId, QString threadId, QString conte
         QJsonObject data = Request::getResult(reply);
 
         if (Request::isError(data)) {
-            qDebug() << config->getTeamName() << ": Post message failed";
+            qDebug() << config->getTeamName() << ": Post message failed" << data.value("error").toString();
         }
 
         reply->deleteLater();
     });
 }
 
-void SlackClient::postImage(QString channelId, QString imagePath, QString title, QString comment) {
-    QMap<QString,QString> data;
-    data.insert("channels", channelId);
-
-    if (!title.isEmpty()) {
-        data.insert("title", title);
-    }
-
-    if (!comment.isEmpty()) {
-        data.insert("initial_comment", comment);
-    }
-
-    QFile* imageFile = new QFile(imagePath);
+// Slack takes a file in three steps: ask for an upload address, send the file there, share it in the channel
+void SlackClient::postImage(QString channelId, QString imagePath, QString title, QString comment)
+{
+    QFile* imageFile = new QFile(imagePath, this);
     if (!imageFile->open(QFile::ReadOnly)) {
         qWarning() << "image file not readable" << imagePath;
+        delete imageFile;
         emit postImageFail();
         return;
     }
 
-    qDebug() << config->getTeamName() << ": sending image" << imagePath;
-    QNetworkReply* reply = executePostWithFile("files.upload", data, imageFile);
+    QMap<QString, QString> params;
+    params.insert("filename", QFileInfo(imagePath).fileName());
+    params.insert("length", QString::number(imageFile->size()));
 
-    connect(reply, SIGNAL(finished()), imageFile, SLOT(deleteLater()));
-    connect(reply, &QNetworkReply::finished, [reply,this]() {
-        QJsonObject data = Request::getResult(reply);
-        qDebug() << config->getTeamName() << ": Post image result" << data;
-
-        if (Request::isError(data)) {
-            emit postImageFail();
-        }
-        else {
-            emit postImageSuccess();
-        }
-
+    QNetworkReply* reply = executePost("files.getUploadURLExternal", params);
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        const QJsonObject data = Request::getResult(reply);
         reply->deleteLater();
+        if (Request::isError(data)) {
+            qWarning() << "No upload address:" << reply->errorString() << data.value("error").toString();
+            imageFile->deleteLater();
+            emit postImageFail();
+            return;
+        }
+        uploadImage(QUrl(data.value("upload_url").toString()), imageFile, data.value("file_id").toString(), channelId, title, comment);
+    });
+}
+
+void SlackClient::uploadImage(const QUrl& url, QFile* imageFile, const QString& fileId, const QString& channelId, const QString& title, const QString& comment)
+{
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/octet-stream");
+    QNetworkReply* reply = networkAccessManager->post(request, imageFile);
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        reply->deleteLater();
+        imageFile->deleteLater();
+        if (!Request::isOk(reply)) {
+            qWarning() << "Image upload failed:" << reply->errorString();
+            emit postImageFail();
+            return;
+        }
+        shareImage(fileId, channelId, title, comment);
+    });
+}
+
+void SlackClient::shareImage(const QString& fileId, const QString& channelId, const QString& title, const QString& comment)
+{
+    QJsonObject file { { "id", fileId } };
+    if (!title.isEmpty()) {
+        file.insert("title", title);
+    }
+
+    QMap<QString, QString> params;
+    params.insert("files", QString::fromUtf8(QJsonDocument(QJsonArray { file }).toJson(QJsonDocument::Compact)));
+    params.insert("channel_id", channelId);
+    if (!comment.isEmpty()) {
+        params.insert("initial_comment", comment);
+    }
+
+    QNetworkReply* reply = executePost("files.completeUploadExternal", params);
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        const QJsonObject data = Request::getResult(reply);
+        reply->deleteLater();
+        if (Request::isError(data)) {
+            qWarning() << "Image not shared:" << reply->errorString() << data.value("error").toString();
+            emit postImageFail();
+            return;
+        }
+        emit postImageSuccess();
     });
 }
 
@@ -1275,13 +1443,13 @@ QVariantMap SlackClient::getMessageData(const QJsonObject message) {
 
     QVariantMap data;
     data.insert("type", message.value("type").toVariant());
-    data.insert("subtype", message.value("subtype").toVariant());
+    data.insert("subtype", message.value("subtype").toString());
     data.insert("time", QVariant::fromValue(time));
     data.insert("timegroup", QVariant::fromValue(time.toString("MMMM d, yyyy")));
     data.insert("timestamp", message.value("ts").toVariant());
-    data.insert("thread_ts", message.value("thread_ts").toVariant());
+    data.insert("thread_ts", message.value("thread_ts").toString());
     data.insert("reply_count", message.value("reply_count").toInt());
-    data.insert("channel", message.value("channel").toVariant());
+    data.insert("channel", message.value("channel").toString());
     data.insert("user", user(message));
     data.insert("attachments", getAttachments(message));
     data.insert("images", getImages(message));
@@ -1415,6 +1583,8 @@ QVariantList SlackClient::getAttachments(QJsonObject message) {
         QString pretext = attachment.value("pretext").toString();
         QString text = attachment.value("text").toString();
         QString fallback = attachment.value("fallback").toString();
+        QString author = attachment.value("author_name").toString();
+        QString footer = attachment.value("footer").toString();
         QString color = getAttachmentColor(attachment);
         QVariantList fields = getAttachmentFields(attachment);
         QVariantList images = getAttachmentImages(attachment);
@@ -1423,6 +1593,7 @@ QVariantList SlackClient::getAttachments(QJsonObject message) {
         messageFormatter.replaceLinks(text);
         messageFormatter.replaceLinks(fallback);
         messageFormatter.replaceEmoji(text);
+        messageFormatter.replaceLinks(footer);
 
         int index = text.indexOf(' ', 250);
         if (index > 0) {
@@ -1440,6 +1611,11 @@ QVariantList SlackClient::getAttachments(QJsonObject message) {
         data.insert("indicatorColor", QVariant(color));
         data.insert("fields", QVariant(fields));
         data.insert("images", QVariant(images));
+        data.insert("author", QVariant(author));
+        data.insert("footer", QVariant(footer));
+        // A link preview shows its picture as a thumbnail; a forwarded message shows its files in full
+        bool isShare = attachment.value("is_share").toBool();
+        data.insert("isLinkPreview", QVariant(attachment.contains("from_url") && !isShare));
 
         attachments.append(data);
     }
@@ -1517,8 +1693,41 @@ QVariantList SlackClient::getAttachmentImages(QJsonObject attachment) {
 
         QVariantMap image;
         image.insert("url", attachment.value("image_url"));
+        image.insert("fullUrl", attachment.value("image_url"));
         image.insert("size", size);
 
+        images.append(image);
+    } else if (attachment.contains("thumb_url")) {
+        QVariantMap size;
+        size.insert("width", attachment.value("thumb_width"));
+        size.insert("height", attachment.value("thumb_height"));
+
+        QVariantMap image;
+        image.insert("url", attachment.value("thumb_url"));
+        image.insert("fullUrl", attachment.value("thumb_url"));
+        image.insert("size", size);
+
+        images.append(image);
+    }
+
+    // The files of a forwarded message
+    QStringList imageTypes = { "jpg", "png", "gif" };
+    QVariantList files;
+    const QJsonArray fileList = attachment.value("files").toArray();
+    for (const QJsonValue& value : fileList) {
+        QJsonObject file = value.toObject();
+        if (imageTypes.contains(file.value("filetype").toString())) {
+            getImageData(file, files);
+        }
+    }
+    for (const QVariant& value : std::as_const(files)) {
+        QVariantMap file = value.toMap();
+
+        QVariantMap image;
+        image.insert("url", file.value("thumbUrl"));
+        image.insert("fullUrl", file.value("url"));
+        image.insert("size", file.value("thumbSize"));
+        image.insert("title", file.value("title"));
         images.append(image);
     }
 
@@ -1558,6 +1767,7 @@ void SlackClient::sendNotification(QString channelId, QString title, QString tex
 
     clearNotifications(channelId);
 
+#ifdef MER_EDITION_SAILFISH
     Notification notification;
 
     notification.setAppName("Sailslack");
@@ -1577,6 +1787,51 @@ void SlackClient::sendNotification(QString channelId, QString title, QString tex
     }
     notification.setRemoteAction(Notification::remoteAction("default", "", "harbour.sailslack", "/", "harbour.sailslack", "activate", arguments));
     notification.publish();
+#elif defined(UUITK_EDITION)
+    // push-helper passes it on unchanged; the push service drops it while the app has the focus
+    const QJsonObject card {
+        { "summary", title },
+        { "body", body },
+        { "popup", true },
+        { "persist", true },
+        { "icon", "file://" + QCoreApplication::applicationDirPath() + "/../share/icons/hicolor/256x256/apps/harbour-sailslack.png" },
+        { "actions", QJsonArray { NotificationListener::channelUrl(team, channelId) } },
+    };
+    const QJsonObject notification {
+        { "card", card },
+        { "tag", channelId },
+        { "sound", true },
+        { "vibrate", true },
+    };
+    callPostal("Post", toString(QJsonObject { { "notification", notification } }));
+#else
+    if (isFlatpak()) {
+        const QVariantMap notification {
+            { "title", title },
+            { "body", body },
+            { "default-action", "default" },
+        };
+        QDBusMessage message = QDBusMessage::createMethodCall(portalService, portalPath, portalInterface, "AddNotification");
+        message << QString(team + "/" + channelId) << notification;
+        QDBusConnection::sessionBus().send(message);
+        return;
+    }
+
+    QVariantMap hints;
+    hints.insert("category", "im.received");
+    hints.insert("desktop-entry", APP_ID);
+
+    QDBusMessage message = QDBusMessage::createMethodCall("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                                          "org.freedesktop.Notifications", "Notify");
+    message << QString("Sailslack") << uint(0) << QString(APP_ID) << title << body
+            << (QStringList() << "default" << tr("Open")) << hints << int(-1);
+    QDBusReply<uint> reply = QDBusConnection::sessionBus().call(message);
+    if (reply.isValid()) {
+        notificationIds.insert(channelId, reply.value());
+    } else {
+        qWarning() << "Notification failed:" << reply.error().message();
+    }
+#endif
 }
 
 void SlackClient::updateUnreadCount() {

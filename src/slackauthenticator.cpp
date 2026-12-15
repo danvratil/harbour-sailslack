@@ -49,7 +49,7 @@ void SlackAuthenticator::handleAccessTokenReply() {
     QString teamId = data.value("team_id").toString();
     QString userId = data.value("user_id").toString();
     QString teamName = data.value("team_name").toString();
-    qDebug() << "Access token success" << accessToken << userId << teamId << teamName;
+    qDebug() << "Access token success" << userId << teamId << teamName;
 
     emit accessTokenSuccess(userId, teamId, teamName, accessToken);
 

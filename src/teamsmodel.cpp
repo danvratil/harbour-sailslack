@@ -64,7 +64,7 @@ SlackClient *TeamsModel::addTeam(const QString &userId, const QString &teamId, c
     config->setTeamName(teamName);
     config->setAccessToken(accessToken);
     beginInsertRows({}, teams.size(), teams.size());
-    teams.emplace_back(teamName, std::move(client));
+    teams.emplace_back(teamId, std::move(client));
     endInsertRows();
     return teams.back().client.get();
 }

@@ -1,0 +1,104 @@
+name: Kirigami tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    # Kirigami for Qt 6 is not in the Ubuntu 24.04 of the runner
+    container: ubuntu:26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: normal
+            cmake_args: -DCMAKE_BUILD_TYPE=Debug
+          - name: asan
+            cmake_args: >-
+              -DCMAKE_BUILD_TYPE=Debug
+              "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+              "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"
+          - name: valgrind
+            cmake_args: >-
+              -DCMAKE_BUILD_TYPE=Debug
+              "-DCMAKE_TEST_LAUNCHER=valgrind;--error-exitcode=1;--leak-check=full;--num-callers=30;--suppressions=$PWD/tests/valgrind.supp"
+
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates build-essential cmake ninja-build valgrind \
+            qt6-base-dev qt6-declarative-dev qt6-websockets-dev qt6-tools-dev qt6-l10n-tools libgl-dev \
+            qml6-module-qtqml qml6-module-qtqml-workerscript qml6-module-qtcore \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs \
+            qml6-module-qt5compat-graphicaleffects qml6-module-org-kde-kirigami \
+            appstream desktop-file-utils dbus
+
+      - uses: actions/checkout@v4
+
+      - name: Validate the desktop file and the AppStream metadata
+        run: |
+          desktop-file-validate kirigami/*.desktop
+          appstreamcli validate --no-net --explain kirigami/*.metainfo.xml
+
+      - name: Configure
+        run: |
+          # The tests never sign in to Slack
+          printf 'slack_client_id=dummy-id\nslack_client_secret=dummy-secret\n' > slack.conf
+          cmake -S . -B build -G Ninja -DFLAVOR=kirigami -DBUILD_TESTING=ON ${{ matrix.cmake_args }}
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: print_stacktrace=1
+          # Definite leaks fail a test; tests/CMakeLists.txt turns this off for the page test
+          VALGRIND_OPTS: --errors-for-leak-kinds=definite
+          # The QML and regular expression JIT compilers confuse valgrind
+          QV4_FORCE_INTERPRETER: 1
+          QT_ENABLE_REGEXP_JIT: 0
+          # An incremental garbage collector step can run while the test deletes the engine and read freed memory
+          QV4_GC_TIMELIMIT: 0
+        run: |
+          # Not github.workspace: in a container job it is the path on the host
+          export LSAN_OPTIONS=suppressions=$PWD/tests/lsan.supp
+          # The notification test needs a session bus
+          dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 1800 --output-junit junit-${{ matrix.name }}.xml
+
+      - name: Show the sanitizer and valgrind errors
+        if: ${{ failure() }}
+        # One annotation, which the check shows without opening the log
+        run: |
+          grep -h -A8 -E "ERROR: (Address|Leak)Sanitizer|runtime error:|Direct leak|definitely lost in|Invalid (read|write)|Conditional jump|uninitialised value" \
+            build/Testing/Temporary/LastTest.log | head -150 > errors.txt || true
+          text=$(sed -e 's/%/%25/g' errors.txt | sed -e ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=Sanitizer and valgrind errors::${text}"
+
+      - name: Report
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@v5
+        with:
+          # ctest: each test passed or failed, also on a crash; Qt Test: the failed checks with their messages
+          report_paths: build/*.xml
+          check_name: Test report (${{ matrix.name }})
+          include_passed: true
+
+      - name: Keep the JUnit file
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.name }}
+          path: |
+            build/junit-${{ matrix.name }}.xml
+            build/qtest-*.xml

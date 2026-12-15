@@ -54,7 +54,7 @@ QString messageThread(const QVariantMap& message) {
 }
 
 bool isThreadStarter(const QVariantMap& message) {
-    return message.value("thread_ts") == message.value("timestamp") || message.value("transient").toBool();
+    return message.value("thread_ts") == message.value("timestamp");
 }
 
 void Storage::setChannelMessages(const QString &channelId, QVariantList messages) {
@@ -104,18 +104,24 @@ QVariantList::const_iterator Storage::findSortedMessages(const QVariantList& mes
     });
 }
 
+// Keeps the list sorted by the timestamp
+void Storage::insertOrReplace(QVariantList& messages, const QVariantMap& message)
+{
+    const QString timestamp = message.value("timestamp").toString();
+    const int index = findSortedMessages(messages, timestamp) - messages.constBegin();
+    if (index < messages.size() && messages.at(index).toMap().value("timestamp").toString() == timestamp) {
+        messages[index] = message;
+    } else {
+        messages.insert(index, message);
+    }
+}
+
 void Storage::appendChannelMessage(const QString &channelId, QVariantMap message) {
     QVariantList messages = channelMessages(channelId);
     auto threadId = messageThread(message);
     if (threadId.isEmpty() || isThreadStarter(message)) {
         // append or update
-        auto found = findSortedMessages(messages, threadId);
-        if (found != messages.constEnd()) {
-            auto messageIndex = found - messages.constBegin();
-            messages[messageIndex] = message;
-        } else {
-            messages.append(message);
-        }
+        insertOrReplace(messages, message);
         setChannelMessages(channelId, messages);
     } else {
         appendThreadMessage(threadId, message);
@@ -136,13 +142,7 @@ void Storage::appendThreadMessage(const QString &threadId, QVariantMap message) 
         if (isThreadStarter(message)) {
             qDebug() << "Updated thread starter for:" << threadId;
         }
-        auto found = findSortedMessages(messages, message.value("timestamp").toString());
-        if (found != messages.constEnd()) {
-            auto messageIndex = found - messages.constBegin();
-            messages[messageIndex] = message;
-        } else {
-            messages.append(message);
-        }
+        insertOrReplace(messages, message);
     } else {
         qDebug("Thread without thread starter?");
         Q_ASSERT(false);

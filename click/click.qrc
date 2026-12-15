@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="qtquickcontrols2.conf">qtquickcontrols2.conf</file>
+        <file alias="UrlOpener.qml">UrlOpener.qml</file>
+    </qresource>
+</RCC>

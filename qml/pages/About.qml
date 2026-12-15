@@ -1,67 +1,58 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 
-Page {
+PagePL {
     id: page
 
-    property double padding: Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 2 : 1)
+    property double sideMargin: styler.themePaddingLarge * (app.screenLarge ? 2 : 1)
 
-    SilicaFlickable {
-        anchors.fill: parent
+    title: qsTr("About")
 
-        contentWidth: column.width
-        contentHeight: column.height
+    Column {
+        id: column
 
-        Column {
-            id: column
+        width: page.width
+        spacing: styler.themePaddingLarge
 
-            width: page.width
-            spacing: Theme.paddingLarge
+        LabelPL {
+            x: page.sideMargin
+            text: "Sailslack " + applicationVersion
+            color: styler.themeHighlightColor
+            font.pixelSize: styler.themeFontSizeExtraLarge
+        }
 
-            PageHeader {
-                title: qsTr("About")
-            }
+        LabelPL {
+            x: page.sideMargin
+            width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
+            wrapMode: Text.Wrap
+            text: qsTr("Unoffical Slack client for Sailfish OS")
+            color: styler.themeHighlightColor
+            font.pixelSize: styler.themeFontSizeSmall
+        }
 
-            Label {
-                x: page.padding
-                text: "Sailslack " + applicationVersion
-                color: Theme.highlightColor
-                font.pixelSize: Theme.fontSizeExtraLarge
-            }
+        LabelPL {
+            x: page.sideMargin
+            width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
+            wrapMode: Text.Wrap
+            font.pixelSize: styler.themeFontSizeSmall
+            text: qsTr("Browse channel and post new messages. Channels are updated real-time when new messages are posted.")
+            color: styler.themePrimaryColor
+        }
 
-            Label {
-                x: page.padding
-                width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
-                wrapMode: Text.Wrap
-                text: qsTr("Unoffical Slack client for Sailfish OS")
-                color: Theme.highlightColor
-                font.pixelSize: Theme.fontSizeSmall
-            }
+        RichTextLabel {
+            x: page.sideMargin
+            width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
+            font.pixelSize: styler.themeFontSizeSmall
+            value: qsTr("Source code and issues in <a href='%1'>Github</a>.").arg("https://github.com/danvratil/harbour-sailslack")
+            onLinkActivated: Qt.openUrlExternally(link)
+        }
 
-            Label {
-                x: page.padding
-                width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                text: qsTr("Browse channel and post new messages. Channels are updated real-time when new messages are posted.")
-                color: Theme.primaryColor
-            }
-
-            RichTextLabel {
-                x: page.padding
-                width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
-                font.pixelSize: Theme.fontSizeSmall
-                value: qsTr("Source code and issues in <a href='%1'>Github</a>.").arg("https://github.com/danvratil/harbour-sailslack")
-                onLinkActivated: Qt.openUrlExternally(link)
-            }
-
-            RichTextLabel {
-                x: page.padding
-                width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 4 : 2)
-                font.pixelSize: Theme.fontSizeSmall
-                value: qsTr("Based on <a href='%1'>Slackfish</a> by Markus Sammallahti.").arg("https://github.com/markussammallahti/harbour-sailfish")
-                onLinkActivated: Qt.openUrlExternally(link)
-            }
+        RichTextLabel {
+            x: page.sideMargin
+            width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
+            font.pixelSize: styler.themeFontSizeSmall
+            value: qsTr("Based on <a href='%1'>Slackfish</a> by Markus Sammallahti.").arg("https://github.com/markussammallahti/harbour-sailfish")
+            onLinkActivated: Qt.openUrlExternally(link)
         }
     }
 }

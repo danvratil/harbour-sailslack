@@ -10,6 +10,10 @@
 #include <QTimer>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
+#include <QHash>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QNetworkInformation>
+#endif
 
 #include "slackclientconfig.h"
 #include "slackstream.h"
@@ -31,6 +35,9 @@ class SlackClient : public QObject
     Q_PROPERTY(int unreadCount READ getUnreadCount NOTIFY unreadCountChanged)
 
 public:
+    // The tests put a local server here
+    static QString apiUrl;
+
     enum ConnectionStatus {
         Disconnected,
         Connecting,
@@ -60,7 +67,7 @@ public:
     int getUnreadCount() const { return unreadCount; }
 
     ConnectionStatus getConnectionStatus() const { return connectionStatus; }
-    bool getNetworkAccessible() const { return networkAccessible == QNetworkAccessManager::Accessible; }
+    bool getNetworkAccessible() const { return networkAccessible; }
 
 signals:
     void teamChanged();
@@ -133,8 +140,19 @@ public slots:
     void loadUserForChat(QString userId, QJsonObject chat);
     void loadUserInfo(QString userId);
 
+#if defined(UUITK_EDITION)
+    void handleConnectivityChanged(const QString& interface, const QVariantMap& changed);
+#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     void handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible);
+#else
+    void handleReachabilityChanged(QNetworkInformation::Reachability reachability);
+#endif
+#ifdef MER_EDITION_SAILFISH
     void defaultRouteChanged(NetworkService* defaultRoute);
+#elif !defined(UUITK_EDITION)
+    void handleNotificationAction(uint id, const QString &action);
+    void handlePortalAction(const QString& id, const QString& action, const QVariantList& parameter);
+#endif
 
     void handleStreamStart();
     void handleStreamEnd();
@@ -152,7 +170,8 @@ private:
     void scheduleReconnect();
 
     QNetworkReply* executePost(QString method, const QMap<QString, QString> &data);
-    QNetworkReply *executePostWithFile(QString method, const QMap<QString, QString>&, QFile *file);
+    void uploadImage(const QUrl& url, QFile* imageFile, const QString& fileId, const QString& channelId, const QString& title, const QString& comment);
+    void shareImage(const QString& fileId, const QString& channelId, const QString& title, const QString& comment);
 
     QNetworkReply* executeGet(QString method, QMap<QString,QString> params = QMap<QString,QString>());
 
@@ -194,20 +213,28 @@ private:
 
     void sendNotification(QString channelId, QString title, QString content);
     void clearNotifications(QString channelId);
+#if !defined(MER_EDITION_SAILFISH) && !defined(UUITK_EDITION)
+    void activateChannel(const QString& channelId);
+#endif
 
     void updateUnreadCount();
 
     QVariantMap user(const QJsonObject &data);
 
     QPointer<QNetworkAccessManager> networkAccessManager;
+#ifdef MER_EDITION_SAILFISH
     QPointer<NetworkManager> connManager;
+#elif !defined(UUITK_EDITION)
+    // Desktop notification id of each channel
+    QHash<QString, uint> notificationIds;
+#endif
     QPointer<SlackClientConfig> config;
     QPointer<SlackStream> stream;
     QPointer<QTimer> reconnectTimer;
     Storage storage;
     MessageFormatter messageFormatter;
 
-    QNetworkAccessManager::NetworkAccessibility networkAccessible = QNetworkAccessManager::UnknownAccessibility;
+    bool networkAccessible = false;
     QString networkDefaultRoute;
 
     bool initialized = false;

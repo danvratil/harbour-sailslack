@@ -1,29 +1,31 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-Page {
+PagePL {
     id: page
     property Client slackClient
     property string userId
 
-    SilicaFlickable {
-        anchors.fill: parent
+    title: qsTr("User Details")
 
-        PullDownMenu {
-            MenuItem {
-                text: qsTr("Direct Messages")
-                onClicked: {
-                    function navigateTo(chat) {
-                        slackClient.onChannelJoined.disconnect(navigateTo);
-                        pageStack.replace(Qt.resolvedUrl("Channel.qml"), {"slackClient": slackClient, "channelId": chat.id})
-                    }
-
-                    slackClient.onChannelJoined.connect(navigateTo);
-                    slackClient.openUserChat([userId]);
+    pageMenu: PageMenuPL {
+        PageMenuItemPL {
+            text: qsTr("Direct Messages")
+            onClicked: {
+                function navigateTo(chat) {
+                    slackClient.onChannelJoined.disconnect(navigateTo);
+                    app.pages.replace(Qt.resolvedUrl("Channel.qml"), {"slackClient": slackClient, "channelId": chat.id})
                 }
+
+                slackClient.onChannelJoined.connect(navigateTo);
+                slackClient.openUserChat([userId]);
             }
         }
+    }
+
+    Column {
+        width: parent.width
 
         Image {
             id: photo
@@ -32,68 +34,64 @@ Page {
             asynchronous: true
             fillMode: Image.PreserveAspectFit
 
-            BusyIndicator {
+            BusyIndicatorSmallPL {
                 anchors.centerIn: parent
-                size: BusyIndicatorSize.Medium
                 running: photo.status != Image.Ready
             }
         }
+
         Column {
             anchors {
-                top: photo.bottom
                 left: parent.left
                 right: parent.right
-                bottom: parent.bottom
-                leftMargin: Theme.horizontalPageMargin
-                rightMargin: Theme.horizontalPageMargin
+                leftMargin: styler.themeHorizontalPageMargin
+                rightMargin: styler.themeHorizontalPageMargin
             }
 
-            spacing: Theme.paddingSmall
+            spacing: styler.themePaddingSmall
 
-
-
-            Label {
+            LabelPL {
                 id: name
-                font.pixelSize: Theme.fontSizeLarge
+                font.pixelSize: styler.themeFontSizeLarge
                 width: parent.width
             }
 
-            Label {
+            LabelPL {
                 id: title
                 width: parent.width
                 visible: text !== ""
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: styler.themeFontSizeSmall
             }
 
-            DetailItem {
+            DetailItemPL {
                 id: displayName
                 label: qsTr("Display Name")
                 visible: value !== ""
                 width: parent.width
             }
 
-            DetailItem {
+            DetailItemPL {
                 id: email
                 label: qsTr("Email")
                 visible: value !== ""
                 width: parent.width
             }
 
-            DetailItem {
+            DetailItemPL {
                 id: timezone
                 label: qsTr("Timezone")
                 visible: value !== ""
                 width: parent.width
             }
 
-            DetailItem {
+            DetailItemPL {
                 id: phone
                 label: qsTr("Phone")
                 visible: value !== ""
                 width: parent.width
             }
 
-            DetailItem {
+            DetailItemPL {
                 id: skype
                 label: qsTr("Skype")
                 visible: value !== ""

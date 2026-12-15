@@ -20,23 +20,10 @@ function getIcon(model) {
     switch (model.type) {
         case "mpim":
         case "channel":
-            return "icon-s-group-chat"
+            return "channel"
         case "group":
-            return "icon-s-secure"
+            return "private"
         case "im":
-            return "icon-s-chat"
-    }
-}
-
-function getIconColor(model, fallback) {
-    switch (model.presence) {
-        case "active":
-            return "lawngreen"
-
-        case "away":
-            return "lightgrey"
-
-        default:
-            return fallback
+            return "chat"
     }
 }

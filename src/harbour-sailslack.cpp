@@ -1,22 +1,48 @@
 #include <QtQuick>
+#ifdef MER_EDITION_SAILFISH
 #include <sailfishapp.h>
+#else
+#include <QApplication>
+#include <QQmlApplicationEngine>
+#include <QTranslator>
+#include <QLoggingCategory>
+#endif
 
-#include "authserver.h"
-#include "slackconfig.h"
-#include "slackclient.h"
-#include "slackclientconfig.h"
-#include "slackauthenticator.h"
-#include "networkaccessmanagerfactory.h"
 #include "notificationlistener.h"
+#include "qmlsetup.h"
 #include "sailslack_adaptor.h"
-#include "storage.h"
-#include "filemodel.h"
-#include "teamsmodel.h"
+#include "slackclientconfig.h"
 
 int main(int argc, char *argv[])
 {
+#ifdef MER_EDITION_SAILFISH
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
     QScopedPointer<QQuickView> view(SailfishApp::createView());
+    QQmlEngine *engine = view->engine();
+#else
+    QScopedPointer<QApplication> app(new QApplication(argc, argv));
+#ifdef UUITK_EDITION
+    // A confined app may only write to the folders with the name of its package
+    QCoreApplication::setOrganizationName(CLICK_NAME);
+#else
+    QCoreApplication::setOrganizationName("harbour-sailslack");
+    QGuiApplication::setDesktopFileName(APP_ID);
+#endif
+    QCoreApplication::setApplicationName("harbour-sailslack");
+    QGuiApplication::setApplicationDisplayName("Sailslack");
+
+    QTranslator *translator = new QTranslator(app.data());
+    if (translator->load(QLocale(), "harbour-sailslack", "-", TRANSLATION_FOLDER)) {
+        app->installTranslator(translator);
+    }
+
+    // The QML keeps the old Connections syntax for Qt 5.6 on Sailfish OS
+    QLoggingCategory::setFilterRules(QStringLiteral("qt.qml.connections=false"));
+
+    // No parent: the engine must go before QApplication, which deletes the widget style first
+    QScopedPointer<QQmlApplicationEngine> appEngine(new QQmlApplicationEngine());
+    QQmlEngine* engine = appEngine.data();
+#endif
 
     QSettings settings;
     QString lastVersion = settings.value("app/lastVersion").toString();
@@ -30,27 +56,31 @@ int main(int argc, char *argv[])
 
     SlackClientConfig::clearWebViewCache();
 
-    qmlRegisterSingletonType<SlackConfig>("harbour.sailslack", 1, 0, "Config", [](QQmlEngine *, QJSEngine *) -> QObject* {
-        return new SlackConfig();
-    });
+    setupQml(engine);
 
-    qmlRegisterType<AuthServer>("harbour.sailslack", 1, 0, "AuthServer");
-    qmlRegisterType<SlackAuthenticator>("harbour.sailslack", 1, 0, "Authenticator");
-    qmlRegisterType<SlackClient>("harbour.sailslack", 1, 0, "Client");
-    qmlRegisterType<TeamsModel>("harbour.sailslack", 1, 0, "TeamsModel");
-    qmlRegisterUncreatableType<SlackClientConfig>("harbour.sailslack", 1, 0, "ClientConfig", "Use Client.config to access current config");
-
-    view->rootContext()->setContextProperty("applicationVersion", APP_VERSION);
-    view->rootContext()->setContextProperty("slackClientId", SLACK_CLIENT_ID);
-    view->rootContext()->setContextProperty("fileModel", new FileModel());
-
-    view->setSource(SailfishApp::pathTo("qml/harbour-sailslack.qml"));
-    view->engine()->setNetworkAccessManagerFactory(new NetworkAccessManagerFactory());
+#ifdef MER_EDITION_SAILFISH
+    view->setSource(QUrl("qrc:/qml/harbour-sailslack.qml"));
     view->showFullScreen();
+    QObject *root = view->rootObject();
+#else
+    appEngine->load(QUrl("qrc:/qml/harbour-sailslack.qml"));
+    if (appEngine->rootObjects().isEmpty()) {
+        return -1;
+    }
+    QObject *root = appEngine->rootObjects().first();
+#endif
 
     QScopedPointer<NotificationListener> listener;
-    QTimer::singleShot(0, [&listener, &view]() mutable {
-        listener.reset(new NotificationListener(view.data()));
+    QTimer::singleShot(0, [&]() mutable {
+        listener.reset(new NotificationListener(root));
+#ifdef UUITK_EDITION
+        // A tapped notification starts the app with the URL; UrlOpener.qml gets the URL when the app runs already
+        appEngine->rootContext()->setContextProperty("notificationListener", listener.data());
+        appEngine->load(QUrl("qrc:/UrlOpener.qml"));
+        if (QCoreApplication::arguments().size() > 1) {
+            listener->openUrl(QCoreApplication::arguments().at(1));
+        }
+#endif
     });
     int result = app->exec();
 

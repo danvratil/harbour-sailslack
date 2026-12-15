@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Icon=share/icons/hicolor/256x256/apps/harbour-sailslack.png
+Exec=./bin/harbour-sailslack %u
+Name=Sailslack
+X-Ubuntu-Touch=true
+X-Ubuntu-Splash-Color=#F5F5F5

@@ -1,34 +1,45 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
 import harbour.sailslack 1.0 as Slack
 import "pages"
-import "cover"
+import "components"
+import "components/platform"
 import "pages/TeamList.js" as TeamList
 
-ApplicationWindow {
-    id: appWindow
+ApplicationWindowPL {
+    id: app
+
+    property var rootPage: null
+    // The Channel or Thread page that set the active window of its client
+    property var activeWindowPage: null
 
     Slack.TeamsModel {
         id: teamsModel
         slackConfig: Slack.Config
     }
 
+    StylerPL {
+        id: styler
+    }
+
+    TruncationModes {
+        id: truncModes
+    }
+
     initialPage: Component {
         TeamList {
+            id: teamListPage
             model: teamsModel
+            Component.onCompleted: app.rootPage = teamListPage
         }
     }
 
-    // FIXME: Make it a component
-    cover: CoverPage {
-        model: teamsModel
-    }
-
-    allowedOrientations: Orientation.All
-    _defaultPageOrientations: Orientation.All
-
     Component.onCompleted: {
         TeamList.init()
+    }
+
+    // The Kirigami page components translate their button texts with it
+    function tr(message) {
+        return qsTr(message)
     }
 
     function activateChannel(teamId, channelId) {
@@ -40,11 +51,20 @@ ApplicationWindow {
             return
         }
 
-        // FIXME: Don't pop the teamlist
-        pageStack.clear()
-        pageStack.push(Qt.resolvedUrl("pages/TeamList.qml"), {"model": teamsModel}, PageStackAction.Immediate)
-        pageStack.push(Qt.resolvedUrl("pages/ChannelList.qml"), {"slackClient": client}, PageStackAction.Immediate)
+        if (client.initialized) {
+            openChannel(client, channelId)
+        } else {
+            app.pages.push(Qt.resolvedUrl("pages/Loader.qml"), {"slackClient": client, "channelId": channelId})
+        }
+    }
+
+    function openChannel(client, channelId) {
+        if (app.pages.currentPage() !== rootPage) {
+            app.pages.pop(rootPage)
+            app.pages.completeAnimation()
+        }
+        app.pages.push(Qt.resolvedUrl("pages/ChannelList.qml"), {"slackClient": client}, true)
         activate()
-        pageStack.push(Qt.resolvedUrl("pages/Channel.qml"), {"slackClient": client, "channelId": channelId})
+        app.pages.push(Qt.resolvedUrl("pages/Channel.qml"), {"slackClient": client, "channelId": channelId})
     }
 }

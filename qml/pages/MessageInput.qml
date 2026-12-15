@@ -1,47 +1,65 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
-import "../dialogs"
+import "../components/platform"
 
 Column {
     id: messageInputColumn
     property alias placeholder: messageInput.placeholderText
+    property alias inputFocus: messageInput.activeFocus
+    property real rightInset: 0
 
     signal sendMessage(string content)
 
-    width: parent.width - Theme.paddingLarge * (Screen.sizeCategory >= Screen.Large ? 1 : 0)
+    width: parent.width - rightInset - styler.themePaddingLarge * (app.screenLarge ? 1 : 0)
 
     Spacer {
-        height: Theme.paddingLarge
+        height: styler.themePaddingLarge
     }
 
-    Row {
+    Item {
         width: parent.width
-        spacing: Theme.paddingSmall
+        height: Math.max(messageInput.height, sendButton.height)
 
-        TextArea {
+        TextAreaPL {
             id: messageInput
-            width: parent.width - sendButton.width
-            enabled: enabled
+            anchors.bottom: parent.bottom
+            anchors.right: sendButton.left
+            anchors.rightMargin: styler.themePaddingSmall
             label: placeholderText
+
+            Keys.onPressed: {
+                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {
+                    event.accepted = true
+                    handleSendMessage()
+                    // Sending hides the keyboard of a phone; with a real one, keep typing
+                    messageInput.forceActiveFocus()
+                }
+            }
         }
 
-        IconButton {
+        IconButtonPL {
             id: sendButton
             anchors {
+                right: parent.right
+                rightMargin: styler.themeHorizontalPageMargin
                 bottom: parent.bottom
-                bottomMargin: 30
             }
-            icon.source: "image://theme/icon-m-enter-accept"
-            enabled: messageInput.text.length > 0
+            // At most as high as a one-line input: the input is one line on a desktop, more on a phone
+            iconHeight: Math.min(styler.themeIconSizeMedium, messageInput.implicitHeight / (1 + padding))
+            iconWidth: iconHeight
+            iconName: styler.iconSend
+            // A word that the keyboard has not confirmed yet is not in the text
+            enabled: messageInput.text.length > 0 || messageInput.inputMethodComposing === true
+            opacity: enabled ? 1.0 : 0.4
             onClicked: handleSendMessage()
         }
     }
 
     Spacer {
-        height: Theme.paddingMedium
+        height: styler.themePaddingMedium
     }
 
     function handleSendMessage() {
+        Qt.inputMethod.commit()
         var input = messageInput.text
         messageInput.text = messageInput.text + " " // Silica bug
         messageInput.text = ""

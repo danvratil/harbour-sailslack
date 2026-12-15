@@ -8,7 +8,7 @@
 static QAtomicPointer<const SlackClientConfig> s_lastToken{};
 
 QString SlackClientConfig::lastToken() {
-    auto lastToken = s_lastToken.load();
+    auto lastToken = s_lastToken.loadAcquire();
     if (lastToken) {
         return lastToken->getAccessToken();
     } else {
@@ -30,7 +30,7 @@ SlackClientConfig::SlackClientConfig(const QString &team, QObject *parent)
 
 QString SlackClientConfig::getAccessToken() const {
     if (!accessToken.isEmpty()) {
-        s_lastToken.store(this);
+        s_lastToken.storeRelease(this);
     }
     return accessToken;
 }
@@ -92,7 +92,7 @@ void SlackClientConfig::setTeamName(const QString &teamName) {
 }
 
 void SlackClientConfig::clearWebViewCache() {
-    QStringList dataPaths = QStandardPaths::standardLocations(QStandardPaths::DataLocation);
+    QStringList dataPaths = QStandardPaths::standardLocations(QStandardPaths::AppDataLocation);
 
     if (dataPaths.size()) {
         QDir webData(QDir(dataPaths.at(0)).filePath(".QtWebKit"));

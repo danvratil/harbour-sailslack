@@ -1,11 +1,15 @@
 import QtQuick 2.0
-import Sailfish.Silica 1.0
+import "../components/platform"
 import harbour.sailslack 1.0
 
-SilicaListView {
-    property alias atBottom: listView.atYEnd
+// The page of a channel and of a thread: Channel.qml and Thread.qml
+PageViewPL {
+    property alias atBottom: page.view.atYEnd
+    property string channelId
     property variant channel
+    property string threadId
     property variant thread
+    property bool initialized: false
 
     property Client slackClient
 
@@ -44,31 +48,42 @@ SilicaListView {
     signal loadCompleted()
     signal loadStarted()
 
-    id: listView
-    anchors.fill: parent
-    spacing: Theme.paddingLarge
-    currentIndex: -1
+    onLoadCompleted: busy.visible = false
+    onLoadStarted: busy.visible = true
 
-    BusyIndicator {
-        visible: loading && hasMoreMessages
-        running: visible
-        size: BusyIndicatorSize.Medium
-        anchors.topMargin: Theme.paddingLarge
-        anchors.top: listView.top
-        anchors.horizontalCenter: listView.horizontalCenter
-    }
+    id: page
+    title: thread ? qsTr("Thread in #%1").arg(channel.name) : channel.name
+    view.spacing: styler.themePaddingLarge
+    view.currentIndex: -1
 
-    PullDownMenu {
+    pageMenu: PageMenuPL {
         enabled: channel.type === "im"
-        MenuItem {
+        PageMenuItemPL {
             text: qsTr("User Details")
             onClicked: {
-                pageStack.push(Qt.resolvedUrl("UserView.qml"), {"slackClient": slackClient, "userId": channel.userId})
+                app.pages.push(Qt.resolvedUrl("UserView.qml"), {"slackClient": slackClient, "userId": channel.userId})
             }
         }
     }
 
-    VerticalScrollDecorator {}
+    BusyIndicatorPL {
+        id: busy
+        anchors.centerIn: parent
+        visible: true
+        running: visible
+    }
+
+    BusyIndicatorSmallPL {
+        visible: loading && hasMoreMessages
+        running: visible
+        anchors.topMargin: styler.themePaddingLarge
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+    }
+
+    ConnectionPanel {
+        slackClient: page.slackClient
+    }
 
     Timer {
         id: readTimer
@@ -89,7 +104,7 @@ SilicaListView {
             if (messageObject.op === 'replace') {
                 var unreadIndex = timestampToIndex(channel.lastRead);
                 if (unreadIndex > -1) {
-                    listView.positionViewAtIndex(unreadIndex, ListView.Center)
+                    page.view.positionViewAtIndex(unreadIndex, ListView.Center)
                 }
                 inputEnabled = true
                 loading = false
@@ -100,22 +115,15 @@ SilicaListView {
                     readTimer.restart()
                 }
             }
-            else if (messageObject.op === 'prepend') {
-                loading = false
-            }
         }
     }
 
-    header: PageHeader {
-        title: thread ? qsTr("Thread in #%1").arg(channel.name) : channel.name
-    }
-
-    model: ListModel {
+    view.model: ListModel {
         id: messageListModel
     }
 
-    delegate: MessageListItem {
-        slackClient: listView.slackClient
+    view.delegate: MessageListItem {
+        slackClient: page.slackClient
         isUnread: timestamp > currentLastRead
         onClicked: {
             if (reply_count > 0 && !thread) {
@@ -123,7 +131,7 @@ SilicaListView {
             }
         }
         onOpenThread: {
-            if (slackClient.createThread(channel.id, threadId, messageListModel.get(index))) {
+            if (slackClient.createThread(page.channelId, threadId)) {
                 showThread(threadId)
             }
         }
@@ -137,16 +145,15 @@ SilicaListView {
         }
     }
 
-    section {
-        property: "timegroup"
-        criteria: ViewSection.FullString
-        delegate: SectionHeader {
-            text: section
-        }
+    view.section.property: "timegroup"
+    view.section.criteria: ViewSection.FullString
+    view.section.delegate: SectionHeaderPL {
+        text: section
     }
 
-    footer: MessageInput {
+    view.footer: MessageInput {
         visible: inputEnabled
+        rightInset: page.scrollBarWidth
         placeholder: (thread ? qsTr("Message thread in %1%2") : qsTr("Message %1%2")).arg("#").arg(channel.name)
         onSendMessage: {
             var threadId = thread && thread.thread_ts;
@@ -161,18 +168,50 @@ SilicaListView {
         }
     }
 
-    onContentYChanged: {
-        var y = (contentY - originY) * (height / contentHeight)
+    Connections {
+        target: page.view
 
-        if (canLoadMore && y < Screen.height / 3) {
-            loadHistory()
+        onContentYChanged: {
+            var view = page.view
+            var y = (view.contentY - view.originY) * (view.height / view.contentHeight)
+
+            if (canLoadMore && y < app.screenHeight / 3) {
+                loadHistory()
+            }
+        }
+
+        // keep the input in sight when the keyboard makes the list shorter
+        onHeightChanged: {
+            if (page.view.footerItem && page.view.footerItem.inputFocus)
+                page.view.positionViewAtEnd()
+        }
+
+        onMovementEnded: {
+            if (atBottom && messageListModel.count) {
+                furthestRead = messageListModel.get(messageListModel.count - 1).timestamp
+                readTimer.restart()
+            }
         }
     }
 
-    onMovementEnded: {
-        if (atBottom && messageListModel.count) {
-            furthestRead = messageListModel.get(messageListModel.count - 1).timestamp
-            readTimer.restart()
+    onPageStatusActive: {
+        app.activeWindowPage = page
+        slackClient.setActiveWindow(threadId ? threadId : channelId)
+
+        if (!initialized) {
+            initialized = true
+            loadMessages()
+        }
+    }
+
+    onPageStatusInactive: {
+        // The next page may have set its active window already
+        if (app.activeWindowPage === page) {
+            app.activeWindowPage = null
+            slackClient.setActiveWindow("")
+        }
+        if (threadId) {
+            markLatest()
         }
     }
 
@@ -193,7 +232,7 @@ SilicaListView {
     }
 
     function showThread(threadId) {
-        pageStack.push(Qt.resolvedUrl("Thread.qml"), {"slackClient": slackClient, "channelId": channel.id, "threadId": threadId});
+        app.pages.push(Qt.resolvedUrl("Thread.qml"), {"slackClient": slackClient, "channelId": channel.id, "threadId": threadId});
     }
 
     function markLatest() {
@@ -211,19 +250,8 @@ SilicaListView {
 
     function loadMessages() {
         if (thread && thread.thread_ts) {
-            if (!thread.transient) {
-                loading = true
-                slackClient.loadThreadMessages(thread.thread_ts, channel.id);
-            } else {
-                loading = false;
-                var messages =[thread];
-                loader.sendMessage({
-                    op: 'replace',
-                    model: messageListModel,
-                    messages: messages
-                })
-
-            }
+            loading = true
+            slackClient.loadThreadMessages(thread.thread_ts, channel.id)
         } else {
             loading = true
             slackClient.loadMessages(channel.id)
@@ -254,21 +282,23 @@ SilicaListView {
     function handleHistorySuccess(channelId, messages, hasMore) {
         if (channelId === channel.id) {
             hasMoreMessages = hasMore
-            loader.sendMessage({
-                op: 'prepend',
-                model: messageListModel,
-                messages: messages
-            })
+            for (var i = 0; i < messages.length; i++) {
+                messageListModel.insert(i, messages[i])
+            }
+            loading = false
         }
     }
 
     function handleMessageReceived(message, update) {
         if (message.type === "message" && message.channel === channel.id) {
-            if ((message.thread_ts) && (message.thread_ts !== message.timestamp)) {
-                // A message received a reply. Is it for this thread?
+            if (thread) {
+                // A thread shows its first message and the replies to it
                 if (message.thread_ts !== thread.thread_ts) {
                     return;
                 }
+            } else if (message.thread_ts && message.thread_ts !== message.timestamp) {
+                // A channel does not show the replies
+                return;
             }
 
             if (update) {
@@ -282,7 +312,7 @@ SilicaListView {
 
             var isAtBottom = atBottom
             if (isAtBottom) {
-                listView.positionViewAtEnd()
+                page.view.positionViewAtEnd()
 
                 if (appActive) {
                     furthestRead = message.timestamp
