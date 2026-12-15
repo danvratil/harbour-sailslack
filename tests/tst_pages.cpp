@@ -30,6 +30,7 @@ private slots:
     void pages_data();
     void pages();
     void pictures();
+    void tallPicture();
     void channelFromNotification();
     void replyInThread();
     void forwardedPicture();
@@ -147,6 +148,34 @@ void TestPages::pages()
     evaluate(QString("app.pages.push('qrc:/qml/%1', { %2 })").arg(url, properties));
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), title, timeout);
     QTest::qWait(500);
+
+    evaluate("app.pages.pop()");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Test Team"), timeout);
+}
+
+// A picture higher than the window must not push the Send button out of reach
+void TestPages::tallPicture()
+{
+    const QString picture = QDir::tempPath() + "/sailslack-tall.png";
+    QImage image(100, 1000, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    QVERIFY(image.save(picture));
+
+    evaluate("app.pages.push('qrc:/qml/pages/FileSend.qml', { slackClient: teamsModel.clientForTeam('T1'), channelId: 'C1' })");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Upload image"), timeout);
+    evaluate(QString("app.pages.currentPage().selectedImage = '%1'").arg(picture));
+
+    QQuickWindow* window = qobject_cast<QQuickWindow*>(root);
+    QVERIFY(window);
+    QQuickItem* send = nullptr;
+    for (QQuickItem* item : root->findChildren<QQuickItem*>()) {
+        if (item->isVisible() && item->property("text").toString() == "Send")
+            send = item;
+    }
+    QVERIFY(send);
+    // The picture is loaded when it pushes the button down
+    QTRY_VERIFY_WITH_TIMEOUT(send->mapToScene(QPointF(0, 0)).y() > 250, timeout);
+    QVERIFY(send->mapToScene(QPointF(0, send->height())).y() <= window->height());
 
     evaluate("app.pages.pop()");
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Test Team"), timeout);
@@ -300,6 +329,8 @@ void TestPages::noUnexpectedWarnings()
         QRegularExpression("XDG_RUNTIME_DIR"),
         // Qt 5.15 and 6 deprecate onFoo in Connections; Sailfish OS has Qt 5.6, which lacks the new syntax
         QRegularExpression("Implicitly defined onFoo properties in Connections are deprecated"),
+        // Nor does it call a function as a handler, the syntax that Qt 6 wants
+        QRegularExpression("Injection of parameters into signal handlers is deprecated"),
         // The offscreen platform can't raise the window in app.activate()
         QRegularExpression("This plugin does not support raise\\(\\)"),
         // The test session has no push service and no content hub

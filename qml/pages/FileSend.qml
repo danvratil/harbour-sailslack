@@ -28,6 +28,8 @@ PagePL {
                 id: image
                 x: page.sideMargin
                 width: parent.width - styler.themePaddingLarge * (app.screenLarge ? 4 : 2)
+                // A high picture leaves room for the fields and the Send button
+                height: Math.min(width * sourceSize.height / Math.max(1, sourceSize.width), page.height / 2)
                 fillMode: Image.PreserveAspectFit
                 source: page.selectedImage ? "file://" + page.selectedImage : ""
                 visible: page.selectedImage.length > 0

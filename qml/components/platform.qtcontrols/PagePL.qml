@@ -48,7 +48,8 @@ Page {
         contentHeight: itemCont.height
         contentWidth: page.width
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-        ScrollBar.vertical.policy: ScrollBar.AsNeeded
+        // AsNeeded shows the bar only during a movement, so nothing tells that the page is longer
+        ScrollBar.vertical.policy: contentHeight > height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
 
         Item {
             id: itemCont
