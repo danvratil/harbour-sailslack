@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.danvratil.harbour-sailslack</id>
+  <name>Sailslack</name>
+  <summary>Chat in your Slack workspaces</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.danvratil">
+    <name>Daniel Vrátil</name>
+  </developer>
+  <description>
+    <p>
+      Sailslack is a native, unofficial client for Slack. It is not made or supported by Slack Technologies.
+    </p>
+    <ul>
+      <li>Read and write messages in channels, groups and direct chats</li>
+      <li>Reply in threads</li>
+      <li>View and upload pictures</li>
+      <li>Use several workspaces at once</li>
+      <li>Get notifications while the app runs</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.danvratil.harbour-sailslack.desktop</launchable>
+  <url type="homepage">https://github.com/danvratil/harbour-sailslack</url>
+  <url type="bugtracker">https://github.com/danvratil/harbour-sailslack/issues</url>
+  <url type="vcs-browser">https://github.com/danvratil/harbour-sailslack</url>
+  <requires>
+    <display_length compare="ge">300</display_length>
+  </requires>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </recommends>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="0.3.1" date="2026-12-13">
+      <description>
+        <p>Fixes a long-standing bug with milliseconds in message times.</p>
+      </description>
+    </release>
+    <release version="0.3" date="2021-05-03">
+      <description>
+        <ul>
+          <li>Scroll to the last unread message</li>
+          <li>Reconnect after a switch between Wi-Fi and mobile data</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

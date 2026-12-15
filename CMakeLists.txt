@@ -29,6 +29,9 @@ elseif(FLAVOR STREQUAL "silica")
     pkg_search_module(CONNMAN connman-qt5 REQUIRED)
     pkg_search_module(QT5EMBEDWIDGET qt5embedwidget REQUIRED)
 elseif(FLAVOR STREQUAL "kirigami")
+    # Flatpak wants this name for the desktop file, the icons, the metainfo and the D-Bus service
+    set(APP_ID "io.github.danvratil.harbour-sailslack")
+    add_definitions(-DAPP_ID="${APP_ID}")
     add_definitions(-DTRANSLATION_FOLDER="${CMAKE_INSTALL_FULL_DATAROOTDIR}/harbour-sailslack/translations")
 elseif(FLAVOR STREQUAL "uuitk")
     # A click package runs in its own folder
@@ -171,18 +174,24 @@ install(TARGETS harbour-sailslack RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 install(FILES ${QM_FILES} DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/harbour-sailslack/translations)
 
-if(NOT FLAVOR STREQUAL "uuitk")
+if(FLAVOR STREQUAL "silica")
     install(FILES harbour-sailslack.desktop DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
 endif()
 
-foreach(SIZE 86x86 108x108 128x128 256x256)
-    install(FILES icons/${SIZE}/harbour-sailslack.png
-        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}/apps)
-endforeach()
-
 if(FLAVOR STREQUAL "kirigami")
+    install(FILES kirigami/${APP_ID}.desktop DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
+    install(FILES kirigami/${APP_ID}.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/metainfo)
     install(FILES icons/svg/harbour-sailslack.svg
-        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps)
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps RENAME ${APP_ID}.svg)
+    foreach(SIZE 128x128 256x256)
+        install(FILES icons/${SIZE}/harbour-sailslack.png
+            DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}/apps RENAME ${APP_ID}.png)
+    endforeach()
+else()
+    foreach(SIZE 86x86 108x108 128x128 256x256)
+        install(FILES icons/${SIZE}/harbour-sailslack.png
+            DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}/apps)
+    endforeach()
 endif()
 
 # Unit tests and a test that opens the pages; they need QQmlApplicationEngine, so not on Sailfish OS

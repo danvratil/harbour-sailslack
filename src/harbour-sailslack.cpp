@@ -26,10 +26,10 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName(CLICK_NAME);
 #else
     QCoreApplication::setOrganizationName("harbour-sailslack");
+    QGuiApplication::setDesktopFileName(APP_ID);
 #endif
     QCoreApplication::setApplicationName("harbour-sailslack");
     QGuiApplication::setApplicationDisplayName("Sailslack");
-    QGuiApplication::setDesktopFileName("harbour-sailslack");
 
     QTranslator *translator = new QTranslator(app.data());
     if (translator->load(QLocale(), "harbour-sailslack", "-", TRANSLATION_FOLDER)) {

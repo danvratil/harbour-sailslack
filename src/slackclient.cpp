@@ -176,7 +176,7 @@ void SlackClient::handleNotificationAction(uint id, const QString &action) {
     }
 
     // The same call as the remote action of a Sailfish OS notification
-    QDBusMessage message = QDBusMessage::createMethodCall("harbour.sailslack", "/", "harbour.sailslack", "activate");
+    QDBusMessage message = QDBusMessage::createMethodCall(ACTIVATE_SERVICE, "/", "harbour.sailslack", "activate");
     message << team << channelId;
     QDBusConnection::sessionBus().send(message);
 }
@@ -1772,11 +1772,11 @@ void SlackClient::sendNotification(QString channelId, QString title, QString tex
 #else
     QVariantMap hints;
     hints.insert("category", "im.received");
-    hints.insert("desktop-entry", "harbour-sailslack");
+    hints.insert("desktop-entry", APP_ID);
 
     QDBusMessage message = QDBusMessage::createMethodCall("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
                                                           "org.freedesktop.Notifications", "Notify");
-    message << QString("Sailslack") << uint(0) << QString("harbour-sailslack") << title << body
+    message << QString("Sailslack") << uint(0) << QString(APP_ID) << title << body
             << (QStringList() << "default" << tr("Open")) << hints << int(-1);
     QDBusReply<uint> reply = QDBusConnection::sessionBus().call(message);
     if (reply.isValid()) {

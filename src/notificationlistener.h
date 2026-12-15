@@ -3,6 +3,13 @@
 
 #include <QObject>
 
+// The D-Bus service with the method "activate"; a Flatpak app may only own the name of its id
+#ifdef APP_ID
+#define ACTIVATE_SERVICE APP_ID
+#else
+#define ACTIVATE_SERVICE "harbour.sailslack"
+#endif
+
 class NotificationListener : public QObject
 {
     Q_OBJECT

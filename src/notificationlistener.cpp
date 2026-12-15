@@ -15,7 +15,7 @@ NotificationListener::NotificationListener(QObject *root, QObject *parent)
         qWarning() << "Failed to register on DBus:" << connection.lastError().message();
         return;
     }
-    if (!connection.registerService("harbour.sailslack")) {
+    if (!connection.registerService(ACTIVATE_SERVICE)) {
         qWarning() << "Failed to register DBus service:" << connection.lastError().message();
         return;
     }

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sailslack
+GenericName=Instant Messenger
+Comment=Chat in your Slack workspaces
+Icon=io.github.danvratil.harbour-sailslack
+Exec=harbour-sailslack
+Terminal=false
+Categories=Network;InstantMessaging;
+Keywords=chat;message;team;
