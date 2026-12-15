@@ -56,7 +56,6 @@ jobs:
       - name: Test
         env:
           ASAN_OPTIONS: detect_leaks=1
-          LSAN_OPTIONS: suppressions=${{ github.workspace }}/tests/lsan.supp
           UBSAN_OPTIONS: print_stacktrace=1
           # Definite leaks fail a test; tests/CMakeLists.txt turns this off for the page test
           VALGRIND_OPTS: --errors-for-leak-kinds=definite
@@ -65,7 +64,10 @@ jobs:
           QT_ENABLE_REGEXP_JIT: 0
           # An incremental garbage collector step can run while the test deletes the engine and read freed memory
           QV4_GC_TIMELIMIT: 0
-        run: ctest --test-dir build --output-on-failure --timeout 1800 --output-junit junit-${{ matrix.name }}.xml
+        run: |
+          # Not github.workspace: in a container job it is the path on the host
+          export LSAN_OPTIONS=suppressions=$PWD/tests/lsan.supp
+          ctest --test-dir build --output-on-failure --timeout 1800 --output-junit junit-${{ matrix.name }}.xml
 
       - name: Show the sanitizer and valgrind errors
         if: ${{ failure() }}
