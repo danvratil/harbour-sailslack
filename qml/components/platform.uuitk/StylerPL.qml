@@ -85,6 +85,9 @@ QtObject {
     property string iconPhone: "image://theme/call-start" //Qt.resolvedUrl("../../icons/call-start-symbolic.svg")
     property string iconPreferences: "image://theme/settings" //Qt.resolvedUrl("../../icons/preferences-system-symbolic.svg")
     property string iconRefresh: "image://theme/view-refresh" //Qt.resolvedUrl("../../icons/view-refresh-symbolic.svg")
+    property string iconMarkUnread: "image://theme/mail-unread"
+    property string iconReply: "image://theme/mail-reply"
+    property string iconUser: "image://theme/contact"
     property string iconSave: "image://theme/save" //Qt.resolvedUrl("../../icons/document-save-symbolic.svg")
     property string iconSearch: "image://theme/find" //Qt.resolvedUrl("../../icons/edit-find-symbolic.svg")
     property string iconSend: "image://theme/send"

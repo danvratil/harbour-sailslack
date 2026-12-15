@@ -14,12 +14,14 @@ ListItemPL {
     menu: ContextMenuPL {
         ContextMenuItemPL {
             visible: !page.threadId
+            iconName: styler.iconReply
             text: qsTr("Reply in thread")
             onClicked: {
                 openThread(timestamp)
             }
         }
         ContextMenuItemPL {
+            iconName: styler.iconMarkUnread
             text: qsTr("Mark unread")
             onClicked: {
                 markUnread(timestamp)
@@ -27,6 +29,7 @@ ListItemPL {
         }
 
         ContextMenuItemPL {
+            iconName: styler.iconUser
             text: qsTr("User Details")
             onClicked: showUserDetails(user.id)
         }
