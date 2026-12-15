@@ -151,6 +151,7 @@ public slots:
     void defaultRouteChanged(NetworkService* defaultRoute);
 #elif !defined(UUITK_EDITION)
     void handleNotificationAction(uint id, const QString &action);
+    void handlePortalAction(const QString& id, const QString& action, const QVariantList& parameter);
 #endif
 
     void handleStreamStart();
@@ -212,6 +213,9 @@ private:
 
     void sendNotification(QString channelId, QString title, QString content);
     void clearNotifications(QString channelId);
+#if !defined(MER_EDITION_SAILFISH) && !defined(UUITK_EDITION)
+    void activateChannel(const QString& channelId);
+#endif
 
     void updateUnreadCount();
 

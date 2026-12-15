@@ -41,7 +41,7 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
             qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs \
             qml6-module-qt5compat-graphicaleffects qml6-module-org-kde-kirigami \
-            appstream desktop-file-utils
+            appstream desktop-file-utils dbus
 
       - uses: actions/checkout@v4
 
@@ -73,7 +73,8 @@ jobs:
         run: |
           # Not github.workspace: in a container job it is the path on the host
           export LSAN_OPTIONS=suppressions=$PWD/tests/lsan.supp
-          ctest --test-dir build --output-on-failure --timeout 1800 --output-junit junit-${{ matrix.name }}.xml
+          # The notification test needs a session bus
+          dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 1800 --output-junit junit-${{ matrix.name }}.xml
 
       - name: Show the sanitizer and valgrind errors
         if: ${{ failure() }}

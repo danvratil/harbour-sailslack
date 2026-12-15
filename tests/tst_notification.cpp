@@ -46,6 +46,27 @@ public:
     QString status;
 };
 
+// Stands for the notification portal of a Flatpak
+class Portal : public QObject {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.portal.Notification")
+
+public:
+    QStringList calls;
+    QVariantMap notification;
+
+public slots:
+    void AddNotification(const QString& id, const QVariantMap& content)
+    {
+        calls << "Add" << id;
+        notification = content;
+    }
+    void RemoveNotification(const QString& id) { calls << "Remove" << id; }
+
+signals:
+    void ActionInvoked(const QString& id, const QString& action, const QVariantList& parameter);
+};
+
 class TestNotification : public QObject {
     Q_OBJECT
 
@@ -55,6 +76,7 @@ private slots:
     void openUnknownUrl();
     void postal();
     void connectivity();
+    void portal();
 };
 
 void TestNotification::openUrl()
@@ -150,6 +172,46 @@ void TestNotification::connectivity()
     signal << interface << QVariantMap { { "Status", "online" } } << QStringList();
     QVERIFY(bus.send(signal));
     QTRY_VERIFY(client.getNetworkAccessible());
+#endif
+}
+
+void TestNotification::portal()
+{
+#ifdef UUITK_EDITION
+    QSKIP("Ubuntu Touch has the Postal service");
+#else
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        QSKIP("No session bus");
+
+    qputenv("FLATPAK_ID", APP_ID);
+    Portal portal;
+    QVERIFY(bus.registerObject("/org/freedesktop/portal/desktop", &portal,
+        QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals));
+    QVERIFY(bus.registerService("org.freedesktop.portal.Desktop"));
+
+    Window window;
+    NotificationListener listener(&window);
+    SlackClient client("T1");
+    SlackClient otherTeam("T2");
+    client.handleStreamMessage(QJsonObject {
+        { "type", "desktop_notification" }, { "channel", "C1" }, { "subtitle", "general" }, { "content", "Hello" } });
+
+    // The new notification replaces the old one of the channel
+    QTRY_COMPARE(portal.calls, QStringList({ "Remove", "T1/C1", "Add", "T1/C1" }));
+    QCOMPARE(portal.notification.value("body").toString(), QString("Hello"));
+    QCOMPARE(portal.notification.value("default-action").toString(), QString("default"));
+
+    // A click opens the channel, in the right team only
+    emit portal.ActionInvoked("T1/C1", "default", QVariantList());
+    QTRY_COMPARE(window.opened, QStringList("T1 C1"));
+    QTest::qWait(200);
+    QCOMPARE(window.opened, QStringList("T1 C1"));
+
+    portal.calls.clear();
+    client.setActiveWindow("C1");
+    QTRY_COMPARE(portal.calls, QStringList({ "Remove", "T1/C1" }));
+    qunsetenv("FLATPAK_ID");
 #endif
 }
 

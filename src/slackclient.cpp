@@ -36,6 +36,18 @@ static const QString connectivityPath = QStringLiteral("/com/lomiri/connectivity
 static const QString connectivityInterface = QStringLiteral("com.lomiri.connectivity1.NetworkingStatus");
 #endif
 
+#if !defined(MER_EDITION_SAILFISH) && !defined(UUITK_EDITION)
+static const QString portalService = QStringLiteral("org.freedesktop.portal.Desktop");
+static const QString portalPath = QStringLiteral("/org/freedesktop/portal/desktop");
+static const QString portalInterface = QStringLiteral("org.freedesktop.portal.Notification");
+
+// In a Flatpak, notifications go through the portal. Outside of it the portal may not know the app
+static bool isFlatpak()
+{
+    return qEnvironmentVariableIsSet("FLATPAK_ID");
+}
+#endif
+
 SlackClient::SlackClient(QObject *parent)
     : QObject(parent)
     , messageFormatter(storage)
@@ -95,6 +107,8 @@ SlackClient::SlackClient(const QString &team, QObject *parent)
     QDBusConnection::sessionBus().connect("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
                                           "org.freedesktop.Notifications", "ActionInvoked",
                                           this, SLOT(handleNotificationAction(uint, QString)));
+    QDBusConnection::sessionBus().connect(portalService, portalPath, portalInterface, "ActionInvoked",
+        this, SLOT(handlePortalAction(QString, QString, QVariantList)));
 #endif
     connect(reconnectTimer, SIGNAL(timeout()), this, SLOT(reconnect()));
 
@@ -159,6 +173,13 @@ void SlackClient::clearNotifications(QString channelId)
 }
 #else
 void SlackClient::clearNotifications(QString channelId) {
+    if (isFlatpak()) {
+        QDBusMessage message = QDBusMessage::createMethodCall(portalService, portalPath, portalInterface, "RemoveNotification");
+        message << QString(team + "/" + channelId);
+        QDBusConnection::sessionBus().send(message);
+        return;
+    }
+
     if (!notificationIds.contains(channelId)) {
         return;
     }
@@ -174,7 +195,21 @@ void SlackClient::handleNotificationAction(uint id, const QString &action) {
     if (channelId.isEmpty() || action != "default") {
         return;
     }
+    activateChannel(channelId);
+}
 
+void SlackClient::handlePortalAction(const QString& id, const QString& action, const QVariantList& parameter)
+{
+    Q_UNUSED(parameter);
+    // Each team has its own client, and all of them get the signal
+    const QString prefix = team + "/";
+    if (action == "default" && id.startsWith(prefix)) {
+        activateChannel(id.mid(prefix.size()));
+    }
+}
+
+void SlackClient::activateChannel(const QString& channelId)
+{
     // The same call as the remote action of a Sailfish OS notification
     QDBusMessage message = QDBusMessage::createMethodCall(ACTIVATE_SERVICE, "/", "harbour.sailslack", "activate");
     message << team << channelId;
@@ -1770,6 +1805,18 @@ void SlackClient::sendNotification(QString channelId, QString title, QString tex
     };
     callPostal("Post", toString(QJsonObject { { "notification", notification } }));
 #else
+    if (isFlatpak()) {
+        const QVariantMap notification {
+            { "title", title },
+            { "body", body },
+            { "default-action", "default" },
+        };
+        QDBusMessage message = QDBusMessage::createMethodCall(portalService, portalPath, portalInterface, "AddNotification");
+        message << QString(team + "/" + channelId) << notification;
+        QDBusConnection::sessionBus().send(message);
+        return;
+    }
+
     QVariantMap hints;
     hints.insert("category", "im.received");
     hints.insert("desktop-entry", APP_ID);
