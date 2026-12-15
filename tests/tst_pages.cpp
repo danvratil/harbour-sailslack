@@ -201,6 +201,7 @@ void TestPages::noUnexpectedWarnings()
         QRegularExpression("This plugin does not support raise\\(\\)"),
         // The test session has no push service and no content hub
         QRegularExpression("Postal .* failed"),
+        QRegularExpression("Connectivity status failed"),
         QRegularExpression("The name com\\.lomiri\\.content\\.dbus\\.Service was not provided"),
         // Lomiri reports slow frames, which are normal under qemu or valgrind
         QRegularExpression("Last frame took \\d+ ms to render"),

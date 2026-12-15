@@ -137,7 +137,9 @@ public slots:
     void loadUserForChat(QString userId, QJsonObject chat);
     void loadUserInfo(QString userId);
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+#if defined(UUITK_EDITION)
+    void handleConnectivityChanged(const QString& interface, const QVariantMap& changed);
+#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     void handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible);
 #else
     void handleReachabilityChanged(QNetworkInformation::Reachability reachability);

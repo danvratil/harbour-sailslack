@@ -30,6 +30,12 @@
 
 #include <algorithm>
 
+#ifdef UUITK_EDITION
+static const QString connectivityService = QStringLiteral("com.lomiri.connectivity1");
+static const QString connectivityPath = QStringLiteral("/com/lomiri/connectivity1/NetworkingStatus");
+static const QString connectivityInterface = QStringLiteral("com.lomiri.connectivity1.NetworkingStatus");
+#endif
+
 SlackClient::SlackClient(QObject *parent)
     : QObject(parent)
     , messageFormatter(storage)
@@ -52,7 +58,22 @@ SlackClient::SlackClient(const QString &team, QObject *parent)
 {
     qDebug() << "Creating SlackClient for" << config->getTeamName();
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+#if defined(UUITK_EDITION)
+    // Qt asks NetworkManager, which a confined app can't reach. Without an answer, assume the network is there
+    networkAccessible = true;
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    bus.connect(connectivityService, connectivityPath, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+        this, SLOT(handleConnectivityChanged(QString, QVariantMap)));
+    QDBusMessage message = QDBusMessage::createMethodCall(connectivityService, connectivityPath,
+        "org.freedesktop.DBus.Properties", "Get");
+    message << connectivityInterface << "Status";
+    QDBusReply<QVariant> status = bus.call(message);
+    if (status.isValid()) {
+        networkAccessible = status.value().toString() == "online";
+    } else {
+        qWarning() << "Connectivity status failed:" << status.error().message();
+    }
+#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     networkAccessible = networkAccessManager->networkAccessible() == QNetworkAccessManager::Accessible;
     connect(networkAccessManager, SIGNAL(networkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)), this, SLOT(handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)));
 #else
@@ -159,7 +180,19 @@ void SlackClient::handleNotificationAction(uint id, const QString &action) {
 }
 #endif
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+#if defined(UUITK_EDITION)
+void SlackClient::handleConnectivityChanged(const QString& interface, const QVariantMap& changed)
+{
+    if (interface != connectivityInterface || !changed.contains("Status")) {
+        return;
+    }
+    const QString status = changed.value("Status").toString();
+    qDebug() << "Connectivity changed" << status;
+    networkAccessible = status == "online";
+
+    Q_EMIT networkAccessibleChanged(networkAccessible);
+}
+#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 void SlackClient::handleNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible) {
     qDebug() << "Network accessible changed" << accessible;
     networkAccessible = accessible == QNetworkAccessManager::Accessible;

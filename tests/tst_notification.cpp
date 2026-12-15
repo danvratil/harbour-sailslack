@@ -1,6 +1,7 @@
 #include <QtTest>
 
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -35,6 +36,16 @@ public slots:
     void ClearPersistent(const QString& appId, const QString& tag) { calls << "ClearPersistent" << appId << tag; }
 };
 
+// Stands for the connectivity service of Ubuntu Touch
+class NetworkingStatus : public QObject {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "com.lomiri.connectivity1.NetworkingStatus")
+    Q_PROPERTY(QString Status MEMBER status)
+
+public:
+    QString status;
+};
+
 class TestNotification : public QObject {
     Q_OBJECT
 
@@ -43,6 +54,7 @@ private slots:
     void openUnknownUrl_data();
     void openUnknownUrl();
     void postal();
+    void connectivity();
 };
 
 void TestNotification::openUrl()
@@ -109,6 +121,35 @@ void TestNotification::postal()
     postal.calls.clear();
     client.setActiveWindow("C1");
     QCOMPARE(postal.calls, QStringList({ "ClearPersistent", appId, "C1" }));
+#endif
+}
+
+void TestNotification::connectivity()
+{
+#ifndef UUITK_EDITION
+    QSKIP("Only Ubuntu Touch has the connectivity service");
+#else
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        QSKIP("No session bus");
+
+    // No answer, as when AppArmor blocks the call: the network counts as available
+    QVERIFY(SlackClient("T1").getNetworkAccessible());
+
+    const QString path = "/com/lomiri/connectivity1/NetworkingStatus";
+    const QString interface = "com.lomiri.connectivity1.NetworkingStatus";
+    NetworkingStatus service;
+    service.status = "offline";
+    QVERIFY(bus.registerObject(path, &service, QDBusConnection::ExportAllProperties));
+    QVERIFY(bus.registerService("com.lomiri.connectivity1"));
+
+    SlackClient client("T1");
+    QVERIFY(!client.getNetworkAccessible());
+
+    QDBusMessage signal = QDBusMessage::createSignal(path, "org.freedesktop.DBus.Properties", "PropertiesChanged");
+    signal << interface << QVariantMap { { "Status", "online" } } << QStringList();
+    QVERIFY(bus.send(signal));
+    QTRY_VERIFY(client.getNetworkAccessible());
 #endif
 }
 
