@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 
+#include "fakeslack.h"
 #include "qmlsetup.h"
 #include "slackclient.h"
 
@@ -30,6 +31,7 @@ private slots:
     void pages();
     void pictures();
     void channelFromNotification();
+    void replyInThread();
     void forwardedPicture();
     void noUnexpectedWarnings();
     void cleanupTestCase();
@@ -184,6 +186,59 @@ void TestPages::channelFromNotification()
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().channelId").toString(), QString("C1"), timeout);
     // Let the page finish its transition and the requests fail
     QTest::qWait(2000);
+}
+
+// "Reply in thread" on a message that arrived while the channel was open
+void TestPages::replyInThread()
+{
+    SlackClient* client = evaluate("teamsModel.clientForTeam('T1')").value<SlackClient*>();
+    QVERIFY(client);
+    client->handleStreamMessage(QJsonObject {
+        { "type", "channel_joined" }, { "channel", QJsonObject { { "id", "C2" }, { "name", "general" } } } });
+
+    // Messages are slow to draw in the emulator; a small window makes the test some minutes shorter
+    QQuickWindow* window = qobject_cast<QQuickWindow*>(root);
+    QVERIFY(window);
+    const QSize size = window->size();
+    window->resize(160, 160);
+
+    FakeSlack slack;
+    const QJsonObject first { { "type", "message" }, { "ts", "100.1" }, { "user", "U1" }, { "text", "first" } };
+    const QJsonObject second { { "type", "message" }, { "channel", "C2" }, { "ts", "200.1" }, { "user", "U1" }, { "text", "second" } };
+    slack.answers.insert("/conversations.history", { { "ok", true }, { "messages", QJsonArray { first } } });
+    slack.answers.insert("/conversations.replies", { { "ok", true }, { "messages", QJsonArray { second } } });
+    slack.answers.insert("/conversations.mark", { { "ok", true } });
+    const QNetworkProxy proxy = QNetworkProxy::applicationProxy();
+    const QString apiUrl = SlackClient::apiUrl;
+    QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
+    SlackClient::apiUrl = slack.url();
+
+    evaluate("app.pages.push('qrc:/qml/pages/Channel.qml', { slackClient: teamsModel.clientForTeam('T1'), channelId: 'C2' })");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("general"), timeout);
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().view.count").toInt(), 1, timeout);
+    client->handleStreamMessage(second);
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().view.count").toInt(), 2, timeout);
+    QTRY_VERIFY_WITH_TIMEOUT(evaluate("!!app.pages.currentPage().view.itemAtIndex(1)").toBool(), timeout);
+
+    evaluate("app.pages.currentPage().view.itemAtIndex(1).openThread('200.1')");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Thread in #general"), timeout);
+    QCOMPARE(evaluate("app.pages.currentPage().thread.thread_ts").toString(), QString("200.1"));
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().view.count").toInt(), 1, timeout);
+
+    // The thread shows its replies, but not the other messages of the channel
+    client->handleStreamMessage(
+        QJsonObject { { "type", "message" }, { "channel", "C2" }, { "ts", "300.1" }, { "user", "U1" }, { "text", "channel" } });
+    client->handleStreamMessage(QJsonObject { { "type", "message" }, { "channel", "C2" }, { "ts", "400.1" },
+        { "thread_ts", "200.1" }, { "user", "U1" }, { "text", "reply" } });
+    QCOMPARE(evaluate("app.pages.currentPage().view.count").toInt(), 2);
+
+    evaluate("app.pages.pop()");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("general"), timeout);
+    QCOMPARE(evaluate("app.pages.currentPage().view.count").toInt(), 3);
+
+    QNetworkProxy::setApplicationProxy(proxy);
+    SlackClient::apiUrl = apiUrl;
+    window->resize(size);
 }
 
 // A tap on the picture of a forwarded message opens it in full size, not the thumbnail

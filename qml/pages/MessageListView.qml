@@ -131,7 +131,7 @@ PageViewPL {
             }
         }
         onOpenThread: {
-            if (slackClient.createThread(channel.id, threadId, messageListModel.get(index))) {
+            if (slackClient.createThread(page.channelId, threadId)) {
                 showThread(threadId)
             }
         }
@@ -250,19 +250,8 @@ PageViewPL {
 
     function loadMessages() {
         if (thread && thread.thread_ts) {
-            if (!thread.transient) {
-                loading = true
-                slackClient.loadThreadMessages(thread.thread_ts, channel.id);
-            } else {
-                loading = false;
-                var messages =[thread];
-                loader.sendMessage({
-                    op: 'replace',
-                    model: messageListModel,
-                    messages: messages
-                })
-
-            }
+            loading = true
+            slackClient.loadThreadMessages(thread.thread_ts, channel.id)
         } else {
             loading = true
             slackClient.loadMessages(channel.id)
@@ -302,11 +291,14 @@ PageViewPL {
 
     function handleMessageReceived(message, update) {
         if (message.type === "message" && message.channel === channel.id) {
-            if ((message.thread_ts) && (message.thread_ts !== message.timestamp)) {
-                // A message received a reply. Is it for this thread?
+            if (thread) {
+                // A thread shows its first message and the replies to it
                 if (message.thread_ts !== thread.thread_ts) {
                     return;
                 }
+            } else if (message.thread_ts && message.thread_ts !== message.timestamp) {
+                // A channel does not show the replies
+                return;
             }
 
             if (update) {

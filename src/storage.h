@@ -34,6 +34,7 @@ public:
     void clear();
 
 private:
+    void insertOrReplace(QVariantList& messages, const QVariantMap& message);
 
     QVariantMap userMap;
     QVariantMap channelMap;

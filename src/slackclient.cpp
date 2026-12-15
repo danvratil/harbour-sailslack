@@ -1238,11 +1238,10 @@ bool SlackClient::createThread(QString channelId, QString threadId) {
         if (message.value("timestamp") == threadId) {
             if (message.value("thread_ts") != threadId) {
                 message.insert("thread_ts", threadId);
-                message.insert("transient", true);
             }
             storage.createOrUpdateThread(threadId, message);
+            return true;
         }
-        return true;
     }
     return false;
 }
