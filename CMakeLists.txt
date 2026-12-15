@@ -102,6 +102,8 @@ if(QT_MAJOR EQUAL 6)
 else()
     qt5_add_dbus_adaptor(SOURCES src/harbour.sailslack.xml
         notificationlistener.h NotificationListener sailslack_adaptor SailslackAdaptor)
+    # Qt 5.6 runs moc on the header itself, but lets AUTOMOC do it again
+    set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/sailslack_adaptor.h PROPERTIES SKIP_AUTOMOC TRUE)
 endif()
 
 set(RESOURCES
