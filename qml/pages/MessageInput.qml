@@ -25,6 +25,15 @@ Column {
             anchors.right: sendButton.left
             anchors.rightMargin: styler.themePaddingSmall
             label: placeholderText
+
+            Keys.onPressed: {
+                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {
+                    event.accepted = true
+                    handleSendMessage()
+                    // Sending hides the keyboard of a phone; with a real one, keep typing
+                    messageInput.forceActiveFocus()
+                }
+            }
         }
 
         IconButtonPL {
