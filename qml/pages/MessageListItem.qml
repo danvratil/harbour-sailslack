@@ -94,6 +94,7 @@ ListItemPL {
             id: imageRepeater
             model: images
             Column {
+                width: column.width
                 spacing: styler.themePaddingSmall
                 Text {
                     font.pixelSize: styler.themeFontSizeSmall
@@ -102,8 +103,12 @@ ListItemPL {
                     text: model.title
                 }
                 AnimatedImage {
-                    width: parent.width
-                    height: model.thumbSize.height
+                    // The size of the thumbnail from Slack, scaled down to the width
+                    property real naturalWidth: model.thumbSize.width > 0 ? model.thumbSize.width : column.width
+                    property real naturalHeight: model.thumbSize.height > 0 ? model.thumbSize.height : naturalWidth * 3 / 4
+
+                    width: Math.min(naturalWidth, column.width)
+                    height: Math.round(naturalHeight * width / naturalWidth)
                     fillMode: Image.PreserveAspectFit
                     source: model.thumbUrl
 
