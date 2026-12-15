@@ -1,5 +1,6 @@
 #include <QtTest>
 
+#include <QNetworkProxy>
 #include <QSettings>
 
 #include "slackconfig.h"
@@ -13,6 +14,7 @@ private slots:
     void addTeam();
     void removeTeam();
     void teamsFromSettings();
+    void keepTokenWithoutNetwork();
 };
 
 void TestTeamsModel::init()
@@ -61,6 +63,20 @@ void TestTeamsModel::teamsFromSettings()
 
     config.removeTeam("T1");
     QCOMPARE(SlackConfig().getTeams(), QStringList());
+}
+
+void TestTeamsModel::keepTokenWithoutNetwork()
+{
+    // Every request goes to a closed local port
+    QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 9));
+    TeamsModel model;
+    SlackClient* client = model.addTeam("U1", "T1", "Test Team", "fake-token");
+    QSignalSpy connectionFail(client, &SlackClient::testConnectionFail);
+    QSignalSpy loginFail(client, &SlackClient::testLoginFail);
+    client->testLogin();
+    QTRY_COMPARE_WITH_TIMEOUT(connectionFail.count(), 1, 30000);
+    QCOMPARE(loginFail.count(), 0);
+    QCOMPARE(client->getConfig()->getAccessToken(), QString("fake-token"));
 }
 
 QTEST_GUILESS_MAIN(TestTeamsModel)

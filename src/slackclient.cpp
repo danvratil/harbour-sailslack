@@ -562,6 +562,14 @@ void SlackClient::handleTestLoginReply() {
     QNetworkReply *reply = qobject_cast<QNetworkReply*>(sender());
     QJsonObject data = Request::getResult(reply);
 
+    // No answer from Slack says nothing about the token, so keep it
+    if (data.isEmpty()) {
+        qDebug() << config->getTeamName() << ": Login test failed" << reply->errorString();
+        reply->deleteLater();
+        emit testConnectionFail();
+        return;
+    }
+
     if (Request::isError(data)) {
         qDebug() << config->getTeamName() << ": Login failed" << data.value("error").toString();
         config->clear();
