@@ -40,6 +40,7 @@ PageListPL {
 
         menu: ContextMenuPL {
             ContextMenuItemPL {
+                iconName: styler.iconDelete
                 text: qsTr("Logout from this Workspace")
                 onClicked: {
                     var uuid = model.uuid

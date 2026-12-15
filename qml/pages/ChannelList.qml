@@ -89,6 +89,7 @@ PageViewPL {
             enabled: model.category === "channel" || model.type === "im"
 
             ContextMenuItemPL {
+                iconName: styler.iconDelete
                 text: model.category === "channel" ? qsTr("Leave") : qsTr("Close")
                 onClicked: {
                     switch (model.type) {
