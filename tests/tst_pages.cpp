@@ -19,6 +19,7 @@ private slots:
     void initTestCase();
     void teamList();
     void about();
+    void signIn();
     void channelList();
     void pages_data();
     void pages();
@@ -92,6 +93,16 @@ void TestPages::about()
 {
     evaluate("app.pages.push('qrc:/qml/pages/About.qml')");
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("About"), timeout);
+
+    evaluate("app.pages.pop()");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Sailslack"), timeout);
+}
+
+// "Sign into a Workspace" on the team list
+void TestPages::signIn()
+{
+    evaluate("teamsModel.slackConfig.addNewTeam()");
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Sign in with Slack"), timeout);
 
     evaluate("app.pages.pop()");
     QTRY_COMPARE_WITH_TIMEOUT(evaluate("app.pages.currentPage().title").toString(), QString("Sailslack"), timeout);

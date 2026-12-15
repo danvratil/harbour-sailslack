@@ -6,7 +6,7 @@ function init() {
 }
 
 function handleTeamAdded(team) {
-    var page = app.pages.push(Qt.resolvedUrl("../components/platform/LoginPagePL.qml"));
+    var page = app.pages.push(Qt.resolvedUrl("../components/app/LoginPage.qml"));
     page.onLoginSuccess.connect(function(userId, teamId, teamName, accessToken) {
         var client = teamsModel.addTeam(userId, teamId, teamName, accessToken)
         app.pages.replace(Qt.resolvedUrl("Loader.qml"), {"slackClient": client})
